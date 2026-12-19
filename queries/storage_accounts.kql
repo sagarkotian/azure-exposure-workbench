@@ -1,0 +1,10 @@
+// Storage accounts with network and anonymous access settings.
+resources
+| where type =~ 'microsoft.storage/storageaccounts'
+| project id, subscriptionId, resourceGroup, name, kind,
+    publicNetworkAccess = tostring(properties.publicNetworkAccess),
+    defaultAction = tostring(properties.networkAcls.defaultAction),
+    allowBlobPublicAccess = tostring(properties.allowBlobPublicAccess),
+    allowSharedKeyAccess = tostring(properties.allowSharedKeyAccess),
+    minTls = tostring(properties.minimumTlsVersion)
+| order by id asc

@@ -1,0 +1,607 @@
+{
+  "adapter": "v7-raw",
+  "analysis_ms": 18.771,
+  "cloud": "azurecloud",
+  "finished_utc": "2026-12-19T19:50:04.457687+00:00",
+  "snapshot": "42e8a20c08aea65c14b6ad5714ac28621391e591e38a3f51b0e91cba5116642f",
+  "started_utc": "2026-12-19T19:50:04.439681+00:00",
+  "tenants": {
+    "10000000-0000-4000-8000-000000000001": {
+      "analysis_ms": 15.291,
+      "assets": {
+        "/subscriptions/20000000-0000-4000-8000-000000000001": {
+          "evidence": [
+            "subscriptions.csv#2"
+          ],
+          "mg": [],
+          "name": "Example Production",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001",
+          "state": "Enabled"
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps": {
+          "evidence": [
+            "resourcegroups.csv#2"
+          ],
+          "location": "example-region",
+          "name": "rg-apps",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps"
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/portal": {
+          "evidence": [
+            "vm_nics.csv#3"
+          ],
+          "interfaces": [
+            {
+              "allocation": "Static",
+              "binding": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-portal/ipconfigurations/main",
+              "ip": "10.20.0.12",
+              "ref": "vm_nics.csv#3"
+            }
+          ],
+          "name": "portal",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/portal"
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/reports": {
+          "evidence": [
+            "identities.csv#2"
+          ],
+          "interfaces": [
+            {
+              "allocation": "Static",
+              "binding": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-reports/ipconfigurations/main",
+              "ip": "10.20.0.11",
+              "ref": "vm_nics.csv#2"
+            }
+          ],
+          "name": "reports",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/reports"
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/worker": {
+          "evidence": [
+            "identities.csv#3"
+          ],
+          "interfaces": [
+            {
+              "allocation": "Static",
+              "binding": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-worker/ipconfigurations/main",
+              "ip": "10.20.0.13",
+              "ref": "vm_nics.csv#4"
+            }
+          ],
+          "name": "worker",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/worker"
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.managedidentity/userassignedidentities/mi-reporting": {
+          "evidence": [
+            "managed_identities.csv#2"
+          ],
+          "name": "mi-reporting",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.managedidentity/userassignedidentities/mi-reporting"
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-portal": {
+          "evidence": [
+            "vm_nics.csv#3"
+          ],
+          "name": "nic-portal",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-portal"
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-reports": {
+          "evidence": [
+            "vm_nics.csv#2"
+          ],
+          "name": "nic-reports",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-reports"
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-worker": {
+          "evidence": [
+            "vm_nics.csv#4"
+          ],
+          "name": "nic-worker",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-worker"
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-portal": {
+          "allocation": "Static",
+          "evidence": [
+            "publicips.csv#3"
+          ],
+          "fqdn": "portal.example.test",
+          "location": "example-region",
+          "name": "pip-portal",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-portal",
+          "tags": {
+            "app": "Portal",
+            "env": "Demo"
+          }
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-reports": {
+          "allocation": "Static",
+          "evidence": [
+            "publicips.csv#2"
+          ],
+          "fqdn": "reports.example.test",
+          "location": "example-region",
+          "name": "pip-reports",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-reports",
+          "tags": {
+            "app": "Reports",
+            "env": "Demo"
+          }
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/unused": {
+          "allocation": "Static",
+          "evidence": [
+            "publicips.csv#4"
+          ],
+          "location": "example-region",
+          "name": "unused",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/unused"
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-data": {
+          "evidence": [
+            "resourcegroups.csv#3"
+          ],
+          "location": "example-region",
+          "name": "rg-data",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-data"
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-data/providers/microsoft.keyvault/vaults/kv-lab": {
+          "authorization": "rbac",
+          "default_action": "Deny",
+          "evidence": [
+            "keyvaults.csv#2"
+          ],
+          "name": "kv-lab",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-data/providers/microsoft.keyvault/vaults/kv-lab",
+          "public_network": "disabled"
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-data/providers/microsoft.storage/storageaccounts/labreports": {
+          "allowblobpublicaccess": "false",
+          "default_action": "Deny",
+          "evidence": [
+            "storage_accounts.csv#2"
+          ],
+          "name": "labreports",
+          "original_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-data/providers/microsoft.storage/storageaccounts/labreports",
+          "public_network": "disabled"
+        }
+      },
+      "assignments": [
+        {
+          "actions": [
+            "*"
+          ],
+          "assignment_id": "",
+          "conditional": false,
+          "data_access": "not_established",
+          "data_actions": [],
+          "effective_access": "not_assessed",
+          "evidence": [
+            "role_assignments.csv#2",
+            "role_definitions.csv#2"
+          ],
+          "name": "Contributor",
+          "permission_coverage": "partial",
+          "principal": "30000000-0000-4000-8000-000000000001",
+          "role_id": "40000000-0000-4000-8000-000000000001",
+          "scope": "/subscriptions/20000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "attachments": [
+        {
+          "evidence": [
+            "identities.csv#2",
+            "managed_identities.csv#2"
+          ],
+          "identity": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.managedidentity/userassignedidentities/mi-reporting",
+          "kind": "user",
+          "principal": "30000000-0000-4000-8000-000000000001",
+          "resource": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/reports"
+        },
+        {
+          "evidence": [
+            "identities.csv#3",
+            "managed_identities.csv#2"
+          ],
+          "identity": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.managedidentity/userassignedidentities/mi-reporting",
+          "kind": "user",
+          "principal": "30000000-0000-4000-8000-000000000001",
+          "resource": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/worker"
+        }
+      ],
+      "collected": "2026-01-15T12:00:00+00:00",
+      "coverage": {
+        "accessible_subscriptions": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 2.059,
+          "pages": null,
+          "reason": null,
+          "required": false,
+          "rows": 1,
+          "status": "observed"
+        },
+        "appgw_frontends": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.162,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "appgw_listeners": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.331,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "appgw_pathmaps": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.279,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "appgw_pools": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.222,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "appgw_rules": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.3,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "appservices": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.327,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "dns_zones": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.076,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "firewall_nat_rules": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.281,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "firewalls": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.105,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "identities": {
+          "collection_ms": null,
+          "expected": 2,
+          "import_ms": 0.372,
+          "pages": 1,
+          "reason": null,
+          "required": false,
+          "rows": 2,
+          "status": "complete"
+        },
+        "keyvaults": {
+          "collection_ms": null,
+          "expected": 1,
+          "import_ms": 0.384,
+          "pages": 1,
+          "reason": null,
+          "required": false,
+          "rows": 1,
+          "status": "complete"
+        },
+        "lb_frontends": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.207,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "lb_ip_members": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.142,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "lb_members": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.35,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "lb_nat_rules": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.199,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "lb_rules": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.096,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "managed_identities": {
+          "collection_ms": null,
+          "expected": 1,
+          "import_ms": 0.398,
+          "pages": 1,
+          "reason": null,
+          "required": false,
+          "rows": 1,
+          "status": "complete"
+        },
+        "nsg_internet_inbound": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.293,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "private_endpoints": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.163,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "publicips": {
+          "collection_ms": null,
+          "expected": 3,
+          "import_ms": 1.097,
+          "pages": 1,
+          "reason": null,
+          "required": false,
+          "rows": 3,
+          "status": "complete"
+        },
+        "reachability": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.499,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "resourcegroups": {
+          "collection_ms": null,
+          "expected": 2,
+          "import_ms": 0.979,
+          "pages": 1,
+          "reason": null,
+          "required": false,
+          "rows": 2,
+          "status": "complete"
+        },
+        "role_assignments": {
+          "collection_ms": null,
+          "expected": 1,
+          "import_ms": 0.804,
+          "pages": 1,
+          "reason": null,
+          "required": false,
+          "rows": 1,
+          "status": "complete"
+        },
+        "role_definitions": {
+          "collection_ms": null,
+          "expected": 1,
+          "import_ms": 0.449,
+          "pages": 1,
+          "reason": null,
+          "required": false,
+          "rows": 1,
+          "status": "complete"
+        },
+        "storage_accounts": {
+          "collection_ms": null,
+          "expected": 1,
+          "import_ms": 0.358,
+          "pages": 1,
+          "reason": null,
+          "required": false,
+          "rows": 1,
+          "status": "complete"
+        },
+        "subscriptions": {
+          "collection_ms": null,
+          "expected": 1,
+          "import_ms": 1.1,
+          "pages": 1,
+          "reason": null,
+          "required": false,
+          "rows": 1,
+          "status": "complete"
+        },
+        "vm_nics": {
+          "collection_ms": null,
+          "expected": 3,
+          "import_ms": 0.895,
+          "pages": 1,
+          "reason": null,
+          "required": false,
+          "rows": 3,
+          "status": "complete"
+        },
+        "vmss_nics": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.088,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        },
+        "vnets": {
+          "collection_ms": null,
+          "expected": null,
+          "import_ms": 0.101,
+          "pages": null,
+          "reason": "missing_export",
+          "required": false,
+          "rows": null,
+          "status": "unknown"
+        }
+      },
+      "entries": {
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-portal": {
+          "binding": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-portal/ipconfigurations/main",
+          "configuration": "configured",
+          "dependencies": [
+            "publicips"
+          ],
+          "evidence": [
+            "publicips.csv#3",
+            "vm_nics.csv#3"
+          ],
+          "ip": "192.0.2.12",
+          "kind": "publicips",
+          "observations": [],
+          "port": "",
+          "principals": [],
+          "protocol": "",
+          "public_ip_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-portal",
+          "reachability": "untested",
+          "resource": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-portal",
+          "targets": [
+            "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/portal"
+          ]
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-reports": {
+          "binding": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-reports/ipconfigurations/main",
+          "configuration": "configured",
+          "dependencies": [
+            "publicips"
+          ],
+          "evidence": [
+            "publicips.csv#2",
+            "vm_nics.csv#2"
+          ],
+          "ip": "192.0.2.11",
+          "kind": "publicips",
+          "observations": [],
+          "port": "",
+          "principals": [
+            "30000000-0000-4000-8000-000000000001"
+          ],
+          "protocol": "",
+          "public_ip_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-reports",
+          "reachability": "untested",
+          "resource": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-reports",
+          "targets": [
+            "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/reports"
+          ]
+        },
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/unused": {
+          "binding": "",
+          "configuration": "unattached",
+          "dependencies": [
+            "publicips"
+          ],
+          "evidence": [
+            "publicips.csv#4"
+          ],
+          "ip": "198.51.100.50",
+          "kind": "publicips",
+          "observations": [],
+          "port": "",
+          "principals": [],
+          "protocol": "",
+          "public_ip_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/unused",
+          "reachability": "untested",
+          "resource": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/unused",
+          "targets": []
+        }
+      },
+      "identified": true,
+      "name": "Fictional-Lab",
+      "networks": {
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/virtualnetworks/vnet-lab": {
+          "members": {
+            "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/portal": "vm_nics.csv#3",
+            "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/reports": "vm_nics.csv#2",
+            "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/worker": "vm_nics.csv#4"
+          },
+          "peers": {}
+        }
+      },
+      "subscriptions": [
+        "20000000-0000-4000-8000-000000000001"
+      ],
+      "visible": [
+        "20000000-0000-4000-8000-000000000001"
+      ],
+      "warnings": []
+    }
+  },
+  "unmatched": [],
+  "version": "2.0"
+}

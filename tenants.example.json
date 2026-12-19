@@ -1,0 +1,7 @@
+{
+    "_help": "Copy this file to tenants.json and fill in your own values. tenants.json is git-ignored. tenantId = Directory (tenant) ID GUID. accountId = optional sign-in name for that tenant. azureEnvironment is the Az cloud environment name. auth: 'browser' (default) or 'device'. enabled:false entries are skipped unless you run with -All. noSubscriptions:true for tenants where you only have management group scope access.",
+    "tenants": [
+        { "name": "Example Tenant A", "tenantId": "00000000-0000-0000-0000-000000000000", "azureEnvironment": "AzureCloud", "auth": "browser", "noSubscriptions": false, "enabled": true,  "accountId": "" },
+        { "name": "Example Tenant B", "tenantId": "00000000-0000-0000-0000-000000000000", "azureEnvironment": "AzureCloud", "auth": "browser", "noSubscriptions": false, "enabled": false, "accountId": "" }
+    ]
+}

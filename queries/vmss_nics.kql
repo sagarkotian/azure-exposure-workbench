@@ -1,0 +1,8 @@
+// VMSS instance NIC private IPs (AKS nodes sit behind kubernetes load balancers).
+computeresources
+| where type =~ 'microsoft.compute/virtualmachinescalesets/virtualmachines/networkinterfaces'
+| mv-expand c = properties.ipConfigurations
+| project id, subscriptionId, resourceGroup, nic = name,
+    privateIP = tostring(c.properties.privateIPAddress),
+    ipcId = tolower(tostring(c.id))
+| order by id asc, ipcId asc

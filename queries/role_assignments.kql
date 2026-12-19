@@ -1,0 +1,11 @@
+// Azure RBAC role assignments at every scope the sign-in can read (management group, subscription, resource group, resource).
+authorizationresources
+| where type =~ 'microsoft.authorization/roleassignments'
+| project id, subscriptionId,
+    scope = tolower(tostring(properties.scope)),
+    principalId = tolower(tostring(properties.principalId)),
+    principalType = tostring(properties.principalType),
+    roleDefinitionId = tolower(tostring(properties.roleDefinitionId)),
+    condition = tostring(properties.condition),
+    createdOn = tostring(properties.createdOn)
+| order by id asc

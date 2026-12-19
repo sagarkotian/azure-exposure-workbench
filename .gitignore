@@ -1,0 +1,60 @@
+# Local configuration (real tenant IDs, owners, verified targets)
+tenants.json
+tenant.json
+overrides.csv
+settings.local.json
+*.local.json
+
+# Run output: contains internal IPs, hostnames, topology, owners, IAM data
+AzureExposureOutput/
+output/
+*.csv
+!overrides.example.csv
+!reachability.example.csv
+!keyvault-evidence.example.csv
+*.html
+!template/map_template.html
+*.xlsx
+*.zip
+*.log
+*.csv.gz
+*.tgz
+
+# Tokens, keys, certificates, local settings
+*.pfx
+*.pem
+*.key
+*.env
+.env*
+local.settings.json
+.azure/
+.az/
+.aws/
+.codex/
+.agents/
+run_manifest.json
+.run-manifest-*
+*.publishsettings
+*.tfstate
+.vscode/
+.claude/
+
+# Local evidence engine outputs and caches
+__pycache__/
+*.py[cod]
+*.sqlite3*
+evidence.json
+changes.json
+collection_loss.json
+crown-jewel-decisions*.json
+!exposure_engine/report.html
+.lint-tools/
+.ruff_cache/
+
+# Only the bundled fictional examples
+!/demo/Azure_Tenant_Exposure_Map.html
+!/demo/Earlier_Collection.html
+!/demo/run_manifest.json
+!/demo/evidence.json
+!/demo/changes.json
+!/demo/Interactive_Impact_Graph.html

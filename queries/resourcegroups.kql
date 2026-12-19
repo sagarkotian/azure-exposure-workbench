@@ -1,0 +1,5 @@
+// Resource groups with location and tags.
+resourcecontainers
+| where type == 'microsoft.resources/subscriptions/resourcegroups'
+| project id, subscriptionId, resourceGroup = name, location, tags = tostring(tags)
+| order by id asc

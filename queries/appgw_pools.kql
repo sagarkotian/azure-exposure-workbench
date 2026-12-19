@@ -1,0 +1,9 @@
+// Application Gateway backend pool targets (FQDN or IP).
+resources
+| where type =~ 'microsoft.network/applicationgateways'
+| mv-expand pool = properties.backendAddressPools
+| mv-expand addr = pool.properties.backendAddresses
+| project id, subscriptionId, resourceGroup, appgw = name, poolName = tostring(pool.name),
+    poolId = tolower(tostring(pool.id)),
+    backendFqdn = tostring(addr.fqdn), backendIP = tostring(addr.ipAddress)
+| order by id asc, poolId asc, backendIP asc, backendFqdn asc

@@ -1,0 +1,9 @@
+// Every resource that carries a managed identity (system-assigned and/or user-assigned). AKS kubelet identity included.
+resources
+| where isnotempty(identity) and tostring(identity.type) != 'None'
+| project id, subscriptionId, resourceGroup, name, resType = tolower(type),
+    identityType = tostring(identity.type),
+    systemPrincipalId = tolower(tostring(identity.principalId)),
+    userAssignedIds = tolower(tostring(bag_keys(identity.userAssignedIdentities))),
+    kubeletObjectId = tolower(tostring(properties.identityProfile.kubeletidentity.objectId))
+| order by id asc

@@ -1,0 +1,17 @@
+// Every public IP with its attachment (ipConfigId shows which resource owns it) and tags.
+resources
+| where type =~ 'microsoft.network/publicipaddresses'
+| project id, subscriptionId, resourceGroup, name, location,
+    ip = tostring(properties.ipAddress),
+    ipVersion = tostring(properties.publicIPAddressVersion),
+    allocation = tostring(properties.publicIPAllocationMethod),
+    sku = tostring(sku.name),
+    zones = tostring(zones),
+    fqdn = tostring(properties.dnsSettings.fqdn),
+    ipConfigId = tolower(tostring(properties.ipConfiguration.id)),
+    natGatewayId = tostring(properties.natGateway.id),
+    linkedPublicIpId = tostring(properties.linkedPublicIPAddress.id),
+    servicePublicIpId = tostring(properties.servicePublicIPAddress.id),
+    tags = tostring(tags),
+    pipId = tolower(id)
+| order by id asc

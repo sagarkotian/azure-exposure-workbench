@@ -1,0 +1,35 @@
+[
+  {
+    "after": {
+      "binding": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-portal/ipconfigurations/main",
+      "configuration": "configured",
+      "ip": "192.0.2.12",
+      "kind": "publicips",
+      "port": "",
+      "protocol": "",
+      "public_ip_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-portal",
+      "resource": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-portal",
+      "targets": [
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/portal"
+      ]
+    },
+    "before": {
+      "binding": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/networkinterfaces/nic-portal/ipconfigurations/main",
+      "configuration": "configured",
+      "ip": "192.0.2.42",
+      "kind": "publicips",
+      "port": "",
+      "protocol": "",
+      "public_ip_id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-portal",
+      "resource": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-portal",
+      "targets": [
+        "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.compute/virtualmachines/portal"
+      ]
+    },
+    "change": "modified",
+    "id": "/subscriptions/20000000-0000-4000-8000-000000000001/resourcegroups/rg-apps/providers/microsoft.network/publicipaddresses/pip-portal",
+    "last_seen": "2026-01-14T12:00:00+00:00",
+    "reason": null,
+    "tenant": "10000000-0000-4000-8000-000000000001"
+  }
+]

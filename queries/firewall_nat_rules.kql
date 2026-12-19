@@ -1,0 +1,16 @@
+// Azure Firewall policy DNAT rules (inbound translations to internal addresses). May return 0 rows.
+resources
+| where type =~ 'microsoft.network/firewallpolicies/rulecollectiongroups'
+| mv-expand rc = properties.ruleCollections
+| where tostring(rc.ruleCollectionType) =~ 'FirewallPolicyNatRuleCollection'
+| mv-expand r = rc.rules
+| project id, subscriptionId, resourceGroup, rcg = name,
+    policyId = tolower(substring(id, 0, indexof(tolower(id), '/rulecollectiongroups'))),
+    collection = tostring(rc.name), collectionPriority = tostring(rc.priority), rule = tostring(r.name),
+    sourceAddresses = tostring(r.sourceAddresses), sourceIpGroups = tostring(r.sourceIpGroups), ipProtocols = tostring(r.ipProtocols),
+    destinationAddresses = tostring(r.destinationAddresses),
+    destinationPorts = tostring(r.destinationPorts),
+    translatedAddress = tostring(r.translatedAddress),
+    translatedFqdn = tostring(r.translatedFqdn),
+    translatedPort = tostring(r.translatedPort)
+| order by id asc, collection asc, rule asc

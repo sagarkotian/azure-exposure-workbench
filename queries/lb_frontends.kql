@@ -1,0 +1,9 @@
+// Load balancer frontends: public IP (or private IP) per frontend.
+resources
+| where type =~ 'microsoft.network/loadbalancers'
+| mv-expand fe = properties.frontendIPConfigurations
+| project id, subscriptionId, resourceGroup, lb = name, lbSku = tostring(sku.name),
+    feId = tolower(tostring(fe.id)), feName = tostring(fe.name),
+    pipId = tolower(tostring(fe.properties.publicIPAddress.id)),
+    fePrivateIP = tostring(fe.properties.privateIPAddress)
+| order by id asc, feId asc

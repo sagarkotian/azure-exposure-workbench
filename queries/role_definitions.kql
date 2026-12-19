@@ -1,0 +1,10 @@
+// Role definitions (built-in and custom) so assignments can be named and wildcard custom roles spotted.
+authorizationresources
+| where type =~ 'microsoft.authorization/roledefinitions'
+| project id, roleGuid = tolower(extract(@'([^/]+)$', 1, id)),
+    roleName = tostring(properties.roleName),
+    roleType = tostring(properties.type),
+    actions = tostring(properties.permissions[0].actions),
+    dataActions = tostring(properties.permissions[0].dataActions),
+    permissions = tostring(properties.permissions)
+| order by id asc

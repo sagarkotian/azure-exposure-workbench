@@ -1,0 +1,13 @@
+// Load balancer rules: frontend to backend pool and ports.
+resources
+| where type =~ 'microsoft.network/loadbalancers'
+| mv-expand rule = properties.loadBalancingRules
+| project id, subscriptionId, resourceGroup, lb = name, rule = tostring(rule.name), ruleId = tolower(tostring(rule.id)),
+    proto = tostring(rule.properties.protocol),
+    frontPort = tostring(rule.properties.frontendPort),
+    backPort = tostring(rule.properties.backendPort),
+    feId = tolower(tostring(rule.properties.frontendIPConfiguration.id)),
+    poolId = tolower(tostring(rule.properties.backendAddressPool.id)),
+    backendPools = tostring(rule.properties.backendAddressPools), probeId = tolower(tostring(rule.properties.probe.id)),
+    floatingIP = tostring(rule.properties.enableFloatingIP), loadDistribution = tostring(rule.properties.loadDistribution)
+| order by id asc, rule asc

@@ -1,0 +1,12 @@
+// Key Vaults with network and permission model.
+resources
+| where type =~ 'microsoft.keyvault/vaults'
+| project id, subscriptionId, resourceGroup, name,
+    publicNetworkAccess = tostring(properties.publicNetworkAccess),
+    defaultAction = tostring(properties.networkAcls.defaultAction),
+    rbacAuth = tostring(properties.enableRbacAuthorization),
+    accessPolicyCount = array_length(properties.accessPolicies),
+    accessPolicies = tostring(properties.accessPolicies),
+    purgeProtection = tostring(properties.enablePurgeProtection),
+    softDelete = tostring(properties.enableSoftDelete)
+| order by id asc

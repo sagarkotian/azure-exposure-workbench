@@ -1,0 +1,9 @@
+// IP-address based backend pool members (no NIC reference).
+resources
+| where type =~ 'microsoft.network/loadbalancers'
+| mv-expand pool = properties.backendAddressPools
+| mv-expand addr = pool.properties.loadBalancerBackendAddresses
+| project id, subscriptionId, resourceGroup, lb = name, poolName = tostring(pool.name),
+    poolId = tolower(tostring(pool.id)), addrName = tostring(addr.name),
+    backendIP = tostring(addr.properties.ipAddress)
+| order by id asc, poolId asc, addrName asc

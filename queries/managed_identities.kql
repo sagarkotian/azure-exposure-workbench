@@ -1,0 +1,7 @@
+// User-assigned managed identity resources: map their resource id to the principal id used in role assignments.
+resources
+| where type =~ 'microsoft.managedidentity/userassignedidentities'
+| project id, subscriptionId, resourceGroup, name, uamiId = tolower(id),
+    principalId = tolower(tostring(properties.principalId)),
+    clientId = tostring(properties.clientId)
+| order by id asc

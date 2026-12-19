@@ -1,0 +1,15 @@
+// Inbound NAT rules, including single-NIC and backend-pool rules.
+resources
+| where type =~ 'microsoft.network/loadbalancers'
+| mv-expand nat = properties.inboundNatRules
+| project id, subscriptionId, resourceGroup, lb = name, natRule = tostring(nat.name),
+    ruleId = tolower(tostring(nat.id)), proto = tostring(nat.properties.protocol),
+    feId = tolower(tostring(nat.properties.frontendIPConfiguration.id)),
+    frontPort = tostring(nat.properties.frontendPort),
+    frontPortStart = tostring(nat.properties.frontendPortRangeStart),
+    frontPortEnd = tostring(nat.properties.frontendPortRangeEnd),
+    poolId = tolower(tostring(nat.properties.backendAddressPool.id)),
+    floatingIP = tostring(nat.properties.enableFloatingIP),
+    backPort = tostring(nat.properties.backendPort),
+    backendIpConfig = tolower(tostring(nat.properties.backendIPConfiguration.id))
+| order by id asc, ruleId asc

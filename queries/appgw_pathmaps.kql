@@ -1,0 +1,16 @@
+// Application Gateway URL path maps: path rule pools plus the default pool of each map.
+resources
+| where type =~ 'microsoft.network/applicationgateways'
+| mv-expand pm = properties.urlPathMaps
+| extend urlPathMapId = tolower(tostring(pm.id)),
+    defaultPool = tolower(tostring(pm.properties.defaultBackendAddressPool.id)),
+    defaultRedirectId = tolower(tostring(pm.properties.defaultRedirectConfiguration.id)),
+    defaultBackendSettingsId = tolower(tostring(pm.properties.defaultBackendHttpSettings.id))
+| mv-expand with_itemindex=pathOrder pr = pm.properties.pathRules
+| project id, subscriptionId, resourceGroup, appgw = name, urlPathMapId,
+    pathOrder, pathRule = tostring(pr.name), paths = tostring(pr.properties.paths),
+    poolId = tolower(tostring(pr.properties.backendAddressPool.id)),
+    redirectId = tolower(tostring(pr.properties.redirectConfiguration.id)),
+    backendSettingsId = tolower(tostring(pr.properties.backendHttpSettings.id)),
+    defaultPool, defaultRedirectId, defaultBackendSettingsId
+| order by id asc, urlPathMapId asc, pathRule asc

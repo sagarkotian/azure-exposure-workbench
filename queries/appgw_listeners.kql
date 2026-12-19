@@ -1,0 +1,24 @@
+// Application Gateway listeners, hostnames and frontend (public or private).
+resources
+| where type =~ 'microsoft.network/applicationgateways'
+| mv-expand l = properties.httpListeners
+| project id, subscriptionId, resourceGroup, appgw = name,
+    wafMode = tostring(properties.webApplicationFirewallConfiguration.firewallMode),
+    wafPolicy = tostring(properties.firewallPolicy.id),
+    listenerId = tolower(tostring(l.id)), listener = tostring(l.name),
+    hostName = tostring(l.properties.hostName), hostNames = tostring(l.properties.hostNames),
+    protocol = tostring(l.properties.protocol),
+    sslCertificateId = tolower(tostring(l.properties.sslCertificate.id)),
+    sslProfileId = tolower(tostring(l.properties.sslProfile.id)),
+    requireSni = tostring(l.properties.requireServerNameIndication),
+    feId = tolower(tostring(l.properties.frontendIPConfiguration.id)),
+    portId = tolower(tostring(l.properties.frontendPort.id))
+| join kind=leftouter (
+    resources
+    | where type =~ 'microsoft.network/applicationgateways'
+    | mv-expand p = properties.frontendPorts
+    | project portId = tolower(tostring(p.id)), frontPort = tostring(p.properties.port)
+  ) on portId
+| project id, subscriptionId, resourceGroup, appgw, wafMode, wafPolicy,
+    listenerId, listener, hostName, hostNames, protocol, sslCertificateId, sslProfileId, requireSni, feId, portId, frontPort
+| order by id asc, listenerId asc

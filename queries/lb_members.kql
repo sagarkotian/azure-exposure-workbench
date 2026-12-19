@@ -1,0 +1,17 @@
+// NIC-based backend pool members with their private IP.
+resources
+| where type =~ 'microsoft.network/loadbalancers'
+| mv-expand pool = properties.backendAddressPools
+| extend poolId = tolower(tostring(pool.id)), poolName = tostring(pool.name)
+| mv-expand ipc = pool.properties.backendIPConfigurations
+| extend ipcId = tolower(tostring(ipc.id))
+| join kind=leftouter (
+    resources
+    | where type =~ 'microsoft.network/networkinterfaces'
+    | mv-expand c = properties.ipConfigurations
+    | project ipcId = tolower(tostring(c.id)), nicName = name,
+        privateIP = tostring(c.properties.privateIPAddress),
+        vmId = tolower(tostring(properties.virtualMachine.id))
+  ) on ipcId
+| project id, subscriptionId, resourceGroup, lb = name, poolName, poolId, backendIpConfig = ipcId, nicName, privateIP, vmId
+| order by id asc, poolId asc, backendIpConfig asc

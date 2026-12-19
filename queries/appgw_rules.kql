@@ -1,0 +1,12 @@
+// Application Gateway routing rules: listener to backend pool (or URL path map).
+resources
+| where type =~ 'microsoft.network/applicationgateways'
+| mv-expand rule = properties.requestRoutingRules
+| project id, subscriptionId, resourceGroup, appgw = name, rule = tostring(rule.name),
+    priority = tostring(rule.properties.priority),
+    listenerId = tolower(tostring(rule.properties.httpListener.id)),
+    poolId = tolower(tostring(rule.properties.backendAddressPool.id)),
+    urlPathMapId = tolower(tostring(rule.properties.urlPathMap.id)),
+    redirectId = tolower(tostring(rule.properties.redirectConfiguration.id)),
+    backendSettingsId = tolower(tostring(rule.properties.backendHttpSettings.id))
+| order by id asc, rule asc

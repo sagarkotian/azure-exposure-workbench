@@ -1,0 +1,6 @@
+// Subscription names, state, management group chain and tags.
+resourcecontainers
+| where type == 'microsoft.resources/subscriptions'
+| project id, subscriptionId, subName = name, state = tostring(properties.state),
+    mgChain = tostring(properties.managementGroupAncestorsChain), tags = tostring(tags)
+| order by id asc

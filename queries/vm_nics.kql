@@ -1,0 +1,28 @@
+// Every NIC IP configuration with VM, private IP, optional public IP, VNet and subnet.
+resources
+| where type =~ 'microsoft.network/networkinterfaces'
+| extend vmId = tostring(properties.virtualMachine.id), nicId = tolower(id)
+| mv-expand ipc = properties.ipConfigurations
+| extend ipcName = tostring(ipc.name),
+    isPrimary = toint(tobool(ipc.properties.primary)),
+    privateIP = tostring(ipc.properties.privateIPAddress),
+    privateAlloc = tostring(ipc.properties.privateIPAllocationMethod),
+    pipId = tolower(tostring(ipc.properties.publicIPAddress.id)),
+    subnetId = tolower(tostring(ipc.properties.subnet.id))
+| join kind=leftouter (
+    resources
+    | where type =~ 'microsoft.network/publicipaddresses'
+    | project pipId = tolower(id), PublicIPName = name,
+        PublicIP = tostring(properties.ipAddress),
+        PublicIPAllocation = tostring(properties.publicIPAllocationMethod),
+        PublicIPSku = tostring(sku.name),
+        PublicFQDN = tostring(properties.dnsSettings.fqdn),
+        PublicDNSLabel = tostring(properties.dnsSettings.domainNameLabel)
+  ) on pipId
+| project id, subscriptionId, resourceGroup,
+    VMName = tostring(split(vmId, '/')[8]), NICName = name, IPConfigurationName = ipcName, IsPrimary = isPrimary,
+    PrivateIP = privateIP, PrivateIPAllocation = privateAlloc,
+    PublicIPName, PublicIP, PublicIPAllocation, PublicIPSku, PublicFQDN, PublicDNSLabel,
+    VNetName = tostring(split(subnetId, '/')[8]), SubnetName = tostring(split(subnetId, '/')[10]),
+    VMResourceId = vmId, NICId = nicId, SubnetId = subnetId
+| order by id asc, IPConfigurationName asc

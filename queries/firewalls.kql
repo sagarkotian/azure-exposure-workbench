@@ -1,0 +1,8 @@
+// Azure Firewall public IP configurations.
+resources
+| where type =~ 'microsoft.network/azurefirewalls'
+| mv-expand ic = properties.ipConfigurations
+| project id, subscriptionId, resourceGroup, firewall = name,
+    policyId = tolower(tostring(properties.firewallPolicy.id)),
+    ipConfig = tostring(ic.name), pipId = tolower(tostring(ic.properties.publicIPAddress.id))
+| order by id asc, ipConfig asc

@@ -1,0 +1,14 @@
+// App Services: public access posture, hostnames, VNet integration, private endpoints.
+resources
+| where type =~ 'microsoft.web/sites'
+| project id, subscriptionId, resourceGroup, name, kind,
+    defaultHost = tostring(properties.defaultHostName),
+    hostNames = tostring(properties.hostNames),
+    publicNetworkAccess = tostring(properties.publicNetworkAccess),
+    hostingEnvironmentId = tostring(properties.hostingEnvironmentProfile.id),
+    httpsOnly = tostring(properties.httpsOnly),
+    vnetIntegrationSubnet = tostring(properties.virtualNetworkSubnetId),
+    privateEndpoints = tostring(properties.privateEndpointConnections),
+    outboundIps = tostring(properties.outboundIpAddresses),
+    state = tostring(properties.state)
+| order by id asc

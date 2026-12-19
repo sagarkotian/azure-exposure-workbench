@@ -1,0 +1,68 @@
+/* Shared topology, with control state encoded in line style and node text. */
+#mbox:has(.impactMap){scrollbar-gutter:stable}
+.impactMap{--alt:#6445aa;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:8px 0;background:var(--panel)}
+[data-theme=dark] .impactMap{--alt:var(--lav)}
+.impactMap .related,.impactMap .origin{--link:var(--accent)}
+.impactMap .retained{--link:var(--ok)}
+.impactMap .alternate{--link:var(--alt)}
+.impactMap .cut,.impactMap .removed{--link:var(--exp)}
+.impactMap .unknown{--link:var(--rev)}
+.mapTools,.mapLegend,.mapZoom,.mapLegend span,.traceHeading{display:flex;align-items:center;gap:8px}
+.mapTools,.mapLegend,.traceHeading{flex-wrap:wrap}
+.mapTools{padding:6px 12px;border-bottom:1px solid var(--line);font-size:12px}
+.mapLegend{gap:16px;flex:1 1 auto}
+.mapLegend span{color:var(--ink)}
+.mapLegend i{width:25px;border-top:2px solid var(--link)}
+.mapLegend .removed i,.mapLegend .alternate i{border-top-style:dashed}
+.mapLegend .unknown i{border-top-style:dotted}
+.mapLegend .cut i{width:12px;height:12px;position:relative;border:0}
+.mapLegend .cut i:before,.mapLegend .cut i:after{content:"";position:absolute;top:5px;width:14px;height:2px;transform:rotate(45deg);background:var(--exp)}
+.mapLegend .cut i:after{transform:rotate(-45deg)}
+.mapZoom{gap:0}
+.mapZoom button,.mapTools select{color:var(--ink);background:var(--panel);border:1px solid var(--line);min-height:30px;min-width:34px;font:14px var(--mono)}
+.mapZoom button:first-child{border-radius:5px 0 0 5px}
+.mapZoom button:last-child{border-radius:0 5px 5px 0}
+.mapZoom button:hover{background:var(--wash)}
+#mapScale{font-size:12px;border-inline:0}
+#mapScroll{overflow:auto;max-height:min(55vh,650px);background:var(--bg);overscroll-behavior:contain}
+#mapScroll:focus-visible{outline-offset:-3px}
+.mapScene{position:relative;margin:auto;isolation:isolate}
+.mapScene>svg{position:absolute;inset:0;display:block;max-width:none}
+.mapNode{display:flex;flex-direction:column;justify-content:center;gap:3px;position:absolute;text-align:left;min-width:0;padding:6px 10px;color:var(--ink);background:var(--panel);border:1px solid var(--link);border-radius:8px}
+.mapNode.origin{background:var(--wash)}
+.mapNode.removed{background:var(--expbg);border-style:dashed}
+.mapNode.unknown{border-style:dotted}
+.mapNode>span{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mut);white-space:nowrap}
+.mapNode .glyph{color:var(--link);width:15px;height:15px}
+.mapNode .classification.crown{margin-left:auto;padding:0;border:none;background:none}
+.mapNode b,.mapNode small{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapNode b{font-size:13px;line-height:18px}
+.mapNode.removed>span{color:var(--ink)}
+.mapNode>span{max-width:100%;overflow:hidden}
+.impactMap button{touch-action:manipulation}
+.mapNode small{color:var(--link);font-size:12px;line-height:15px}
+.mapNode:focus-visible,.mapNode[aria-pressed=true],.mapNode:hover{outline:2px solid var(--link);outline-offset:3px}
+.mapLink .wire,.mapLink .cross{fill:none;stroke:var(--link);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mapLink .tip{fill:var(--link)}
+.mapLink.removed .wire,.mapLink.cut .wire{stroke-dasharray:6 6}
+.mapLink.alternate .wire{stroke-dasharray:12 4 2 4}
+.mapLink.unknown .wire{stroke-dasharray:1 5}
+.mapLink circle{stroke:var(--exp);fill:var(--panel);stroke-width:1.5}
+.mapLink text{text-anchor:middle;fill:var(--ink);font:12px "Segoe UI",sans-serif}
+.mapLink.mutedPath{opacity:.18}
+.mapNode.mutedPath{border-color:var(--neutral);background:var(--soft)}
+.mapNode.mutedPath :is(b,small,.glyph){color:var(--mut)}
+#mapDetail{padding:10px 14px;font-size:13px;border-top:1px solid var(--line);line-height:1.6;color:var(--mut)}
+#mapDetail b,#mapDetail summary{color:var(--ink)}
+.traceHeading{margin-bottom:4px}
+.traceHeading button{margin-left:auto}
+#mbox .impactStats{gap:0;margin:10px 0;border-block:1px solid var(--line)}
+#mbox .impactStats>div{border:0;border-radius:0;background:none;padding:7px 10px}
+#mbox .impactStats span{font-size:12px}
+#mbox .impactStats b{font-size:17px}
+@media(max-width:760px){
+ .mapTools{justify-content:space-between}
+ .mapZoom button,.mapTools select{min-height:44px;min-width:44px}
+ .mapLegend{gap:10px}
+ #mapScroll{max-height:65vh}
+}

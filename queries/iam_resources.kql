@@ -1,0 +1,4 @@
+// Resource metadata for the IAM scope map. Resource properties and credential values are excluded.
+resources
+| project id = tolower(id), subscriptionId, resourceGroup, name, resourceType = tolower(type)
+| order by id asc

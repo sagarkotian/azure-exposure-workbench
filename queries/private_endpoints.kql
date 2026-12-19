@@ -1,0 +1,16 @@
+// Private endpoints and their private IPs.
+resources
+| where type =~ 'microsoft.network/privateendpoints'
+| mv-expand nicRef = properties.networkInterfaces
+| mv-expand conn = properties.privateLinkServiceConnections
+| extend nicId = tolower(tostring(nicRef.id))
+| join kind=leftouter (
+    resources
+    | where type =~ 'microsoft.network/networkinterfaces'
+    | mv-expand c = properties.ipConfigurations
+    | project nicId = tolower(id), privateIP = tostring(c.properties.privateIPAddress)
+  ) on nicId
+| project id, subscriptionId, resourceGroup, privateEndpoint = name,
+    target = tostring(conn.properties.privateLinkServiceId),
+    groupIds = tostring(conn.properties.groupIds), privateIP
+| order by id asc, target asc, groupIds asc, privateIP asc

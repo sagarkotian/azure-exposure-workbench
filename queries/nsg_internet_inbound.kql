@@ -1,0 +1,15 @@
+// NSG rules allowing inbound from the Internet / Any.
+resources
+| where type =~ 'microsoft.network/networksecuritygroups'
+| mv-expand r = properties.securityRules
+| where tostring(r.properties.direction) =~ 'Inbound' and tostring(r.properties.access) =~ 'Allow'
+| where tostring(r.properties.sourceAddressPrefix) in~ ('*', 'Internet', '0.0.0.0/0', 'Any')
+| project id, subscriptionId, resourceGroup, nsg = name, rule = tostring(r.name),
+    priority = tostring(r.properties.priority), proto = tostring(r.properties.protocol),
+    sourcePrefix = tostring(r.properties.sourceAddressPrefix),
+    destPorts = tostring(r.properties.destinationPortRange),
+    destPortsMulti = tostring(r.properties.destinationPortRanges),
+    destPrefix = tostring(r.properties.destinationAddressPrefix),
+    destPrefixes = tostring(r.properties.destinationAddressPrefixes),
+    nsgSubnets = tostring(properties.subnets), nsgNics = tostring(properties.networkInterfaces)
+| order by id asc, rule asc

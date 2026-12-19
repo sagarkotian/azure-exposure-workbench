@@ -1,0 +1,8 @@
+// Application Gateway frontend IP configurations (public IP and private IP).
+resources
+| where type =~ 'microsoft.network/applicationgateways'
+| mv-expand fe = properties.frontendIPConfigurations
+| project id, subscriptionId, resourceGroup, appgw = name, feId = tolower(tostring(fe.id)),
+    pipId = tolower(tostring(fe.properties.publicIPAddress.id)),
+    privateIP = tostring(fe.properties.privateIPAddress)
+| order by id asc, feId asc
