@@ -1,16 +1,67 @@
 # Azure Exposure Workbench
 
-Released under the [MIT License](LICENSE). Please follow the [security policy](SECURITY.md) to report vulnerabilities privately.
+Trace a public Azure entry point to its workload, managed identity and role assignments. See which resources fall within that scope, then simulate removing a relationship to find out which modeled paths would remain.
 
-## Run an Azure collection
+[Try the demo](#try-the-demo-without-azure) · [Install locally](#install-and-run-locally) · [Screenshot tour](#screenshot-tour) · [Collect from Azure](#run-an-azure-collection) · [Security policy](SECURITY.md) · [MIT License](LICENSE)
 
-From the folder containing `exposure_engine`, run the following command after the one-time setup.
+![Overview dashboard showing the fictional tenant, public entry configurations, coverage and review priorities](docs/screenshots/dashboard.png)
 
-```powershell
-python -m exposure_engine run
+## Try the demo without Azure
+
+**No installation or sign-in required.** Download the [repository ZIP](https://github.com/sagarkotian/azure-exposure-workbench/archive/refs/heads/main.zip), extract it, and open one of these files in a browser.
+
+| File | Where you start |
+| --- | --- |
+| `demo/Azure_Tenant_Exposure_Map.html` | The dashboard with fictional resources and a previous collection |
+| `demo/Interactive_Impact_Graph.html` | A simulated role removal. Select **Reset** to see the original connections. |
+
+Open the extracted files locally. GitHub's file preview shows the HTML source. The standalone demo uses browser storage for classifications. Choose the Python Workbench below for SQLite persistence, ownership and review history.
+
+## Install and run locally
+
+Install [Python 3.11 or newer](https://www.python.org/downloads/). The demo uses the Python standard library and needs no Azure modules. If you extracted the ZIP, open a terminal in the folder containing `exposure_engine`. Otherwise, clone the project with Git.
+
+```sh
+git clone https://github.com/sagarkotian/azure-exposure-workbench.git
+cd azure-exposure-workbench
 ```
 
-Sign in when prompted. The launcher runs the bundled read-only PowerShell collector, analyzes that run in Python, and opens the local SQLite Workbench in your browser. Keep the terminal open while using it. Press Ctrl+C to stop. No Python packages or Azure CLI installation are required.
+Check your Python version and start the demo with fictional data.
+
+```sh
+python --version
+python -m exposure_engine workbench
+```
+
+If your system uses `python3` or the Windows `py` launcher, substitute that command for `python` throughout. The browser opens a local session. If it does not open, use the private URL printed in the terminal. Keep the terminal running and press **Ctrl+C** to stop. Anyone with access to the live local session can read the report and edit reviews under your account.
+
+## Screenshot tour
+
+### 1. Read the dashboard
+
+In **Overview** above, the example has three public IP records. Two have configured bindings and one is unattached. All three are untested. Open **Coverage** to see which inputs are missing from this deliberately partial dataset. A configured binding alone does not establish internet reachability.
+
+### 2. Follow the IAM map
+
+Open **Identity paths** and expand **2 assets under review in declared scope**. Follow `192.0.2.11` to the `reports` VM, its managed identity `mi-reporting`, and the subscription-level Contributor assignment. The vault and storage account fall within that scope. This evidence alone cannot establish whether the identity can read secrets or data.
+
+![IAM map showing the reports VM, mi-reporting identity, Contributor assignment and two data stores in scope](docs/screenshots/iam-map.png)
+
+### 3. Explore the blast radius
+
+Close the identity panel and select **Executive view → Explore impact**. Select the `kv-lab` node to highlight its connections, then expand **Evidence and IDs**. To explore from the opposite direction, open **Identity paths** and select **Ways in** beside the vault.
+
+![Blast radius graph connecting the public entry, VM, identity and role scope to four downstream resources](docs/screenshots/blast-radius.png)
+
+### 4. Compare a remediation
+
+From **Executive view → Explore impact**, choose **Compare a change → Remove role assignment · Contributor**. The VM still uses its identity. Four scope paths disappear from this model, affecting `kv-lab`, `labreports`, `portal` and `worker`. The public binding remains. Select **Reset** to undo the preview.
+
+![Remediation simulation showing the crossed Contributor relationship, two surviving connections and four interrupted resource paths](docs/screenshots/remediation.png)
+
+**The simulation makes no changes in Azure.** A missing modeled path does not prove that access has been revoked. Review alternate grants, collection coverage and the selected hop limit before acting.
+
+## Run an Azure collection
 
 ### One-time setup
 
@@ -24,6 +75,16 @@ if (-not (Test-Path -LiteralPath ./tenants.json)) {
 ```
 
 Edit `tenants.json` with a distinct name and directory GUID for each enabled tenant. Set `accountId` only if a tenant requires a specific sign-in. Do not put passwords or tokens in this file. The collector uses the subscriptions and resources visible to your sign-in. Keep the configuration, raw exports, logs, reports and databases private.
+
+### Collect and open the Workbench
+
+From the folder containing `exposure_engine`, run the following command.
+
+```powershell
+python -m exposure_engine run
+```
+
+Sign in when prompted. The launcher runs the bundled read-only PowerShell collector, analyzes that run in Python, and opens the local SQLite Workbench in your browser. Keep the terminal open while using it. Press Ctrl+C to stop. No Python packages or Azure CLI installation are required.
 
 ### Run options
 
@@ -41,15 +102,7 @@ The default location is `~/AzureExposureOutput/<run>/`. Each run keeps collectio
 
 Partial results open with a coverage warning. Review the raw collection summary and Coverage panel for failed tenants or queries. A failed collector, missing manifest, or total lack of usable required queries stops the workflow. Retry with the same command after resolving the issue. A fresh folder is reserved each time. If analysis alone fails, preserve the raw folder for `import`.
 
-## Try the demo without Azure
-
-Use Python 3.11 or later. From the folder containing `exposure_engine`, start the synthetic Workbench with this command.
-
-```powershell
-python -m exposure_engine workbench
-```
-
-The Workbench opens in your browser. Keep the terminal running and press Ctrl+C to stop. The terminal prints the database location and a private link for this session. Use `--no-open` if you prefer to open the link yourself. Anyone on this machine with the live link can view the report and edit reviews under the launcher's account. Keep the link private.
+## Working with saved collections
 
 ### Use a real collection
 
@@ -80,13 +133,12 @@ Treat the database as sensitive plaintext. Restrict access using the local accou
 
 Analyze a local copy of v7 raw exports with Python 3.11 or later. The offline engine reads CSVs and tenant metadata, writes a separate evidence snapshot and makes no network requests. It has no package dependencies. The engine builds a new self-contained HTML report and CSV exports directly from the snapshot. The original collector and archived v7 report stay separate. Each invocation creates a new output directory and a version 2 SQLite store. Preserve previous databases and rebuild from raw exports for the new format.
 
-## Try the synthetic case
+### Generate a fresh synthetic report
 
 Run these commands in the directory that contains `exposure_engine` and `tests`. Repeating the demo preserves existing reports and chooses the next available folder such as `demo-run-2` or `demo-run-3`. The terminal prints the full path to the new HTML report. Imports still require a fresh output directory.
 
 ```powershell
 python -B -m exposure_engine demo --out ./demo-run --no-workbench
-python -B -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
 Open **demo/Azure_Tenant_Exposure_Map.html** from the extracted ZIP or **demo-run/Azure_Tenant_Exposure_Map.html** after running the command. It works offline in a browser. No server, sign-in or browser extensions are needed.
@@ -178,12 +230,18 @@ ResourceId,PublicIP,Frontend,Protocol,Port,Origin,Result,ObservedAt
 
 Use `Reachable` or `Not reachable` as the result and a timestamp with timezone. Only the supported address and load balancer transport observations are joined. v7 does not supply a resolved numeric Application Gateway frontend port.
 
-## Verification boundary
+## Verification
+
+Run the Python tests from the repository root.
+
+```sh
+python -B -m unittest discover -s tests -p "test_*.py" -v
+```
 
 Run `python -B tests/browser_impact.py "path/to/chrome"` for alternate paths, reverse comparisons, exports, evidence states, history and reset behavior. Run `python -B tests/browser_dashboard.py "path/to/chrome"` for mobile and desktop layout checks.
 
 Run `python -B tests/browser_sqlite.py "path/to/chrome"` to verify SQLite across two server sessions, collections and fresh profiles. For standalone inventory checks, run `python -B tests/browser_inventory.py "path/to/chrome"` and `python -B tests/browser_persistence.py "path/to/chrome"`. All use fictional resources in disposable profiles.
 
-In the development workspace, `python -B tests/compare_v7.py` also runs the preserved v7 builder and viewer traversal on the same synthetic inputs. This comparison requires the local v7 review tree, PowerShell 7 and Node.js. The original workflow tests remain in the development workspace. The standalone package includes the independent Python tests and optional cross-runtime and browser checks. Run python -B tests/verify_graph_js.py with Node.js installed, or python -B tests/browser_m2.py followed by the path to a local Chromium executable. The latter uses disposable browser profiles and synthetic input only.
+Run `python -B tests/verify_graph_js.py` with Node.js installed, or `python -B tests/browser_m2.py` followed by the path to a local Chromium executable. The latter uses disposable browser profiles and synthetic input only.
 
 The v7 column sequence is preserved. Some files append exact IDs and provenance. Internal keys and tenant UUIDs prevent same-name joins. The legacy Exposed count represents configured entries, with reachability reported independently. Fields without supporting evidence stay unassessed or blank. Duplicate hostname/address pairs from the same entry are consolidated. The new viewer uses raw Azure references and declared names. Optional legacy DNS enrichment, manual override files, group enrichment, and effective authorization evaluations are outside this adapter. The original PowerShell collector remains necessary for live collection. Live tenant validation, vulnerability correlation and applying changes in Azure remain outside this release.
