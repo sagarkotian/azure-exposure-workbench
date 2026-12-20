@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="38" viewBox="0 0 150 38" role="img" aria-label="Live Demo">
+  <rect width="150" height="38" rx="7" fill="#5CE1EB"/>
+  <g fill="#0B0E14">
+    <path d="M17 12v14l11-7z"/>
+    <text x="38" y="24" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="bold">Live Demo</text>
+  </g>
+  <path d="M121 24l10-10m-9 0h9v9" fill="none" stroke="#0B0E14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

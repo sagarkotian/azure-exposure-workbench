@@ -1,5 +1,9 @@
 # Azure Exposure Workbench
 
+[![Live Demo](docs/live-demo.svg)](https://sagarkotian.github.io/azure-exposure-workbench/)
+
+Explore fictional Azure resources in your browser. No installation, download or Azure sign-in required.
+
 Trace a public Azure entry point to its workload, managed identity and role assignments. See which resources fall within that scope, then simulate removing a relationship to find out which modeled paths would remain.
 
 [Try the demo](#try-the-demo-without-azure) · [Install locally](#install-and-run-locally) · [Screenshot tour](#screenshot-tour) · [Collect from Azure](#run-an-azure-collection) · [Security policy](SECURITY.md) · [MIT License](LICENSE)
@@ -8,7 +12,9 @@ Trace a public Azure entry point to its workload, managed identity and role assi
 
 ## Try the demo without Azure
 
-**No installation or sign-in required.** Download the [repository ZIP](https://github.com/sagarkotian/azure-exposure-workbench/archive/refs/heads/main.zip), extract it, and open one of these files in a browser.
+[Open the live demo](https://sagarkotian.github.io/azure-exposure-workbench/) and choose **Executive view** then **Explore impact**. Under **Compare a change**, choose **Remove role assignment** to see which paths remain. Changes stay in your browser. Use only fictional data on the public site.
+
+**Prefer an offline copy?** Download the [repository ZIP](https://github.com/sagarkotian/azure-exposure-workbench/archive/refs/heads/main.zip), extract it, and open one of these files in a browser.
 
 | File | Where you start |
 | --- | --- |
