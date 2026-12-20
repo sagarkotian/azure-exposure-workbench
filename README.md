@@ -236,6 +236,12 @@ ResourceId,PublicIP,Frontend,Protocol,Port,Origin,Result,ObservedAt
 
 Use `Reachable` or `Not reachable` as the result and a timestamp with timezone. Only the supported address and load balancer transport observations are joined. v7 does not supply a resolved numeric Application Gateway frontend port.
 
+## Updating the live demo
+
+Every push to `main` runs the [Pages workflow](https://github.com/sagarkotian/azure-exposure-workbench/actions/workflows/pages.yml). It runs the Python tests and graph checks, builds a fresh fictional report, verifies its embedded dataset and publishes only the standalone page and license. No Azure credentials are required. A failed build skips deployment.
+
+To rebuild without a code change, choose **Actions → Deploy synthetic Workbench demo → Run workflow** and select `main`. The downloadable examples in `demo/` are separate snapshots.
+
 ## Verification
 
 Run the Python tests from the repository root.
