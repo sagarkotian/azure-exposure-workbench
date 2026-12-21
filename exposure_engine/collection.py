@@ -44,6 +44,11 @@ def configuration(path, only):
         if alias in ('','.','..','combined') or alias in aliases:
             raise ValueError('Choose distinct usable tenant aliases. The combined folder is reserved.')
         aliases.add(alias)
+        expected = tenant.get('expectedSubscriptionIds', [])
+        if (not isinstance(expected, list)
+                or any(not isinstance(s, str) or not guid(s) or guid(s) != s.lower() for s in expected)
+                or len(set(map(str.lower, expected))) != len(expected)):
+            raise ValueError('expectedSubscriptionIds must contain unique nonzero subscription GUIDs.')
         selected[tid] = name
         clouds.add(cloud.lower())
     if not selected:

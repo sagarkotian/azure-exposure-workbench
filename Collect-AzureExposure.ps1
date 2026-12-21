@@ -298,16 +298,72 @@ function Get-BuildParams([string]$Root) {
     return $bp
 }
 
-function Invoke-TenantCollection($Tenant, [string]$RunDir) {
+function Invoke-TenantPreflight($Tenant, $Check) {
+    $Check.authentication = 'Context matched'
+    $Check.status = 'Blocked'
+    $expected = @()
+    if ($Tenant.PSObject.Properties['expectedSubscriptionIds']) {
+        if ($Tenant.expectedSubscriptionIds -isnot [array]) { throw 'Expected an array of subscription IDs.' }
+        foreach ($id in $Tenant.expectedSubscriptionIds) {
+            if ($id -isnot [string] -or $id -notmatch '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' -or
+                [guid]$id -eq [guid]::Empty -or $id -in $expected) { throw 'Invalid or duplicate expected subscription ID.' }
+            $expected += $id
+        }
+    }
+    $visible = @()
+    try {
+        $visible = @(Get-AzSubscription -TenantId $Tenant.tenantId -ErrorAction Stop |
+            Where-Object { $_.Id -and $_.State -eq 'Enabled' } | ForEach-Object { $_.Id } | Sort-Object -Unique)
+        $Check.visibleEnabled = $visible.Count
+    } catch {
+        $Check.visibleEnabled = $null
+        Write-Log '  Preflight subscription listing failed. Visibility is unknown.' 'WARN'
+    }
+    $legacy = -not (Get-Command Search-AzGraph).Parameters.ContainsKey('UseTenantScope')
+    if ($legacy -and !$visible.Count) { throw 'No fallback subscription scope. Check sign-in and update Az.ResourceGraph.' }
+    $queries = [ordered]@{
+        subscriptions = "ResourceContainers | where type =~ 'microsoft.resources/subscriptions' | project id, subscriptionId, state=tostring(properties.state) | order by id asc"
+        inventory = 'Resources | project id | take 1'
+        network = "Resources | where type startswith 'microsoft.network/' | project id | take 1"
+        roleAssignments = "AuthorizationResources | where type =~ 'microsoft.authorization/roleassignments' | project id | take 1"
+        roleDefinitions = "AuthorizationResources | where type =~ 'microsoft.authorization/roledefinitions' | project id | take 1"
+    }
+    $graph = @()
+    $Check.probes = [ordered]@{}
+    $failed = 0
+    foreach ($key in $queries.Keys) {
+        try {
+            $rows = Invoke-GraphQuery -Query $queries[$key] -Subscriptions $visible
+            if ($key -eq 'subscriptions') {
+                $graph = @($rows | Where-Object { $_.subscriptionId -and $_.state -eq 'Enabled' } |
+                    ForEach-Object { $_.subscriptionId } | Sort-Object -Unique)
+                $Check.graphEnabled = $graph.Count
+            }
+            $Check.probes[$key] = if ($rows.Count) { 'Observed' } else { 'Inconclusive' }
+        } catch {
+            $Check.probes[$key] = 'Query failed'
+            $failed++
+        }
+        Write-Log "  Preflight $key - $($Check.probes[$key])"
+    }
+    if ($failed -eq $queries.Count) { throw 'All Resource Graph checks failed. Check the session, Reader scope and service availability.' }
+    $matched = @($visible | Where-Object { $_ -in $graph })
+    $Check.matchedEnabled = $matched.Count
+    $Check.expectedCount = $expected.Count
+    $Check.unconfirmedExpected = @($expected | Where-Object { $_ -notin $matched })
+    $Check.status = if ($failed -or !$matched.Count -or $matched.Count -ne $visible.Count -or
+        $matched.Count -ne $graph.Count -or $Check.unconfirmedExpected.Count) { 'Partial' } else { 'Ready' }
+    $baseline = if ($expected.Count) { "$($expected.Count - $Check.unconfirmedExpected.Count)/$($expected.Count) expected confirmed" }
+                else { 'expected subscription coverage unknown' }
+    Write-Log ("  Preflight {0}: {1} enabled subscriptions confirmed by both sources, {2}. Check Reader scope for gaps." -f
+        $Check.status,$matched.Count,$baseline) $(if ($Check.status -eq 'Partial') { 'WARN' } else { 'INFO' })
+    if ($legacy) { return $visible }
+}
+
+function Invoke-TenantCollection($Tenant, [string]$RunDir, $Preflight, [string[]]$subs) {
     $collectionStartedUtc = [DateTime]::UtcNow.ToString('o')
     $dir = Join-Path $RunDir (Get-SafeName $Tenant.name)
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
-    $subs = $null
-    if (-not (Get-Command Search-AzGraph).Parameters.ContainsKey('UseTenantScope')) {
-        Write-Log '  Az.ResourceGraph is older and lacks -UseTenantScope; using the subscription list instead. Update the module if you can.' 'WARN'
-        $subs = @(Get-AzSubscription -TenantId $Tenant.tenantId | ForEach-Object { $_.Id })
-        Write-Log ("  {0} readable subscriptions" -f $subs.Count)
-    }
     $result = @()
     foreach ($q in $QueryManifest) {
         $out = Join-Path $dir ($q.Name + '.csv')
@@ -345,7 +401,7 @@ function Invoke-TenantCollection($Tenant, [string]$RunDir) {
         try { Invoke-EntraCollection $Tenant $dir }
         finally { $script:GraphToken = $null; $script:GraphBase = $null }
     }
-    @{ name = $Tenant.name; tenantId = $Tenant.tenantId; collectionStartedUtc = $collectionStartedUtc; collectedUtc = [DateTime]::UtcNow.ToString('o') } |
+    @{ name = $Tenant.name; tenantId = $Tenant.tenantId; preflightStatus = $Preflight.status; collectionStartedUtc = $collectionStartedUtc; collectedUtc = [DateTime]::UtcNow.ToString('o') } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'tenant.json') -Encoding UTF8
     return $result
 }
@@ -388,6 +444,7 @@ function Main {
         $requested[$t.name] = [ordered]@{
             tenantId = $t.tenantId; environment = $(if ($t.azureEnvironment) { $t.azureEnvironment } else { 'AzureCloud' })
             startedUtc = $null; completedUtc = $null; durationMs = $null; signInDurationMs = $null; status = 'Not started'
+            preflight = [ordered]@{ status = 'Not started'; authentication = 'Not checked' }
         }
     }
     $summary = @()
@@ -412,11 +469,16 @@ function Main {
         $tenantTiming.startedUtc = [DateTime]::UtcNow.ToString('o')
         $tenantClock = [Diagnostics.Stopwatch]::StartNew()
         $stage = '(sign-in)'
+        $check = $tenantTiming.preflight
+        $check.status = 'Blocked'
+        $check.authentication = 'Failed'
         try {
             Connect-Tenant $t
             $tenantTiming.signInDurationMs = $tenantClock.ElapsedMilliseconds
+            $stage = '(preflight)'
+            $scope = @(Invoke-TenantPreflight $t $check)
             $stage = '(collection)'
-            $summary += Invoke-TenantCollection $t $runDir
+            $summary += Invoke-TenantCollection $t $runDir $check $scope
         } catch {
             $m = ($_.Exception.Message -split "`r?`n")[0]
             Write-Log "Tenant '$($t.name)' skipped: $m" 'ERROR'

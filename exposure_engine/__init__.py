@@ -16,7 +16,7 @@ def analyze(root, cloud="AzureCloud"):
     started_utc = datetime.now(timezone.utc).isoformat()
     source = Source(root, cloud)
     tenants = {}
-    for folder, key, collected, summary, display_name in source.folders():
+    for folder, key, collected, summary, display_name, preflight in source.folders():
         if key in tenants:
             raise ValueError("Duplicate tenant ID in run")
         tenant_start = perf_counter()
@@ -28,6 +28,8 @@ def analyze(root, cloud="AzureCloud"):
         tenant = dict(name=display_name, identified=bool(guid(key)), collected=collected.isoformat() if collected else None,
                       visible=visible, subscriptions=graph, coverage=coverage,
                       assets={}, entries={}, attachments=[], assignments=[], warnings=[])
+        if preflight == "Partial":
+            tenant["warnings"].append("Partial preflight. Check subscription visibility and query probes in raw/run_manifest.json.")
         if not tenant["identified"]:
             tenant["warnings"].append("No verified tenant identifier. Comparisons disabled.")
         if not visible or visible != graph:

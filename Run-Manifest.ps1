@@ -90,7 +90,7 @@ function Get-ManifestCoverage([string]$Root, $Summary, $RequestedTenants = @{}) 
         })
         $status = if (!$queries.Count) { if ($timing.status) { $timing.status } else { 'Not recorded' } }
         elseif (!($queries | Where-Object status -eq 'Succeeded')) { 'Failed' }
-        elseif (($queries | Where-Object status -ne 'Succeeded') -or $missing.Count) { 'Partial' }
+        elseif (($queries | Where-Object status -ne 'Succeeded') -or $missing.Count -or $timing.preflight.status -eq 'Partial') { 'Partial' }
         else { 'Completed' }
         [pscustomobject][ordered]@{
             name = $name
@@ -101,6 +101,7 @@ function Get-ManifestCoverage([string]$Root, $Summary, $RequestedTenants = @{}) 
             completedUtc = $timing.completedUtc
             durationMs = $timing.durationMs
             signInDurationMs = $timing.signInDurationMs
+            preflight = $timing.preflight
             visibleSubscriptionsRecorded = $visibleRecorded
             graphSubscriptionsRecorded = $graphRecorded
             visibleEnabledSubscriptions = $visible

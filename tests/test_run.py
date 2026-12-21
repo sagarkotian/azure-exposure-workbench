@@ -68,6 +68,35 @@ class Pipeline(unittest.TestCase):
             self.assertIn('tenant',log.lower())
             ps.assert_not_called()
 
+    def test_invalid_expected_ids_stop_before_login(self):
+        for ids in ['bad', [None], ['bad'], [TENANT, TENANT]]:
+            self.config_file(dict(self.tenant, expectedSubscriptionIds=ids))
+            _, ps, _ = self.invoke(*self.live, failed=True)
+            ps.assert_not_called()
+
+    @unittest.skipUnless(SHELL, 'PowerShell required for the collector integration')
+    def test_preflight_isolated_by_tenant(self):
+        sub = '20000000-0000-4000-8000-000000000001'
+        names = ['Blocked', 'Limited', 'Missing', 'Healthy']
+        tenants = [dict(self.tenant, name=n, tenantId=TENANT[:-1]+str(i))
+                   for i, n in enumerate(names, 1)]
+        tenants[2]['expectedSubscriptionIds'] = [sub, sub[:-1]+'2']
+        tenants[3]['expectedSubscriptionIds'] = [sub]
+        self.config_file(*tenants)
+        subprocess.run([SHELL, '-NoProfile', '-File', str(FIXTURE), '-TenantsFile', str(self.config),
+                        '-RunDirectory', str(self.out), '-SkipBuild'], check=True, capture_output=True, timeout=40)
+        manifest = json.loads((self.out/'run_manifest.json').read_bytes())['collection']
+        checks = {t['name']: t['preflight'] for t in manifest['tenants']}
+        self.assertEqual([checks[n]['status'] for n in names], ['Blocked','Partial','Partial','Ready'])
+        self.assertFalse((self.out/'Blocked').exists())
+        self.assertEqual(checks['Limited']['probes']['roleAssignments'], 'Query failed')
+        self.assertEqual(checks['Missing']['unconfirmedExpected'], [sub[:-1]+'2'])
+        self.assertEqual(checks['Healthy']['probes']['network'], 'Inconclusive')
+        self.assertEqual(checks['Healthy']['matchedEnabled'], 1)
+        from exposure_engine import analyze
+        data = analyze(self.out)
+        self.assertIn('Partial preflight', data['tenants'][tenants[2]['tenantId']]['warnings'][0])
+
     @patch('shutil.which',return_value='pwsh')
     def test_failure_never_launches_old_output(self, _shell):
         self.config_file(self.tenant)

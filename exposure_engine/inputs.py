@@ -168,7 +168,8 @@ class Source:
             aliases.add(alias)
             collected = utc(meta.get("collectedUtc"))
             key = tenant or "unidentified-" + hashlib.sha256(alias.encode()).hexdigest()[:24]
-            yield folder, key, collected, self.summary.get(alias, {}), str(meta.get("name") or folder.name)
+            yield (folder, key, collected, self.summary.get(alias, {}), str(meta.get("name") or folder.name),
+                   meta.get("preflightStatus"))
         self.unmatched = [{"status": "failed" if "(sign-in)" in queries else "missing_folder",
                            "alias_digest": hashlib.sha256(alias.encode()).hexdigest()[:24]}
                           for alias, queries in sorted(self.summary.items()) if alias not in aliases]

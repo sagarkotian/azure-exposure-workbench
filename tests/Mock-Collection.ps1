@@ -8,6 +8,7 @@ function Assert-Modules {}
 function Disable-AzContextAutosave { param($Scope) }
 function Update-AzConfig { param($LoginExperienceV2, $Scope) }
 function Connect-Tenant($Tenant) {
+    $script:scenario = $Tenant.name
     if ($Tenant.name -eq 'Unavailable') { throw 'Synthetic sign-in failure' }
 }
 function Disconnect-AzAccount {}
@@ -19,7 +20,9 @@ function Get-AzSubscription {
 function Search-AzGraph {
     [CmdletBinding()]param([string]$Query,[int]$First,[switch]$UseTenantScope)
     $result = @()
-    if ($Query -match 'subName = name') {
+    if ($script:scenario -eq 'Blocked') { throw 'Graph unavailable' }
+    if ($script:scenario -eq 'Limited' -and $Query -match 'roleassignments.*take 1') { throw 'Probe failed' }
+    if ($Query -match 'subName = name|project id, subscriptionId, state=') {
         $result = @([pscustomobject]@{id="/subscriptions/$sub";subscriptionId=$sub;state='Enabled';subName='Example'})
     } elseif ($Query -match 'ipVersion = tostring') {
         $id = "/subscriptions/$sub/resourcegroups/sample/providers/microsoft.network/publicipaddresses/example"

@@ -69,6 +69,8 @@ From **Executive view → Explore impact**, choose **Compare a change → Remove
 
 ## Run an Azure collection
 
+Review [Azure permissions and preflight checks](AZURE_PERMISSIONS.md) before signing in. Request Reader at the approved scope in each tenant. Optionally configure `expectedSubscriptionIds` to detect missing subscriptions. This list does not restrict collection.
+
 ### One-time setup
 
 Use Python 3.11 or later and PowerShell. The launcher uses `pwsh` when available and falls back to Windows PowerShell. Install the required modules in that shell. Create your local configuration only if it does not already exist.
