@@ -48,6 +48,7 @@ changes.json
 collection_loss.json
 crown-jewel-decisions*.json
 !exposure_engine/report.html
+!exposure_engine/setup.html
 .lint-tools/
 .ruff_cache/
 

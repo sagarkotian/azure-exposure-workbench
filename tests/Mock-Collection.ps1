@@ -15,10 +15,16 @@ function Disconnect-AzAccount {}
 $sub = '20000000-0000-4000-8000-000000000001'
 function Get-AzSubscription {
     [CmdletBinding()]param($TenantId)
+    if ($script:scenario -eq 'Restricted') {
+        [pscustomobject]@{Id='20000000-0000-4000-8000-000000000002';Name='Excluded';State='Enabled'}
+    }
     [pscustomobject]@{Id=$sub; Name='Example'; State='Enabled'}
 }
 function Search-AzGraph {
-    [CmdletBinding()]param([string]$Query,[int]$First,[switch]$UseTenantScope)
+    [CmdletBinding()]param([string]$Query,[int]$First,[switch]$UseTenantScope,[string[]]$Subscription)
+    if ($script:scenario -eq 'Restricted' -and ($UseTenantScope -or ($Subscription -join ',') -ne $sub)) {
+        throw 'Subscription scope was widened'
+    }
     $result = @()
     if ($script:scenario -eq 'Blocked') { throw 'Graph unavailable' }
     if ($script:scenario -eq 'Limited' -and $Query -match 'roleassignments.*take 1') { throw 'Probe failed' }

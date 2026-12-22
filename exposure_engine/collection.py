@@ -49,6 +49,12 @@ def configuration(path, only):
                 or any(not isinstance(s, str) or not guid(s) or guid(s) != s.lower() for s in expected)
                 or len(set(map(str.lower, expected))) != len(expected)):
             raise ValueError('expectedSubscriptionIds must contain unique nonzero subscription GUIDs.')
+        if 'subscriptionIds' in tenant:
+            ids = tenant['subscriptionIds']
+            if (not isinstance(ids, list) or not 1 <= len(ids) <= 1000
+                    or any(not isinstance(i, str) or not guid(i) or guid(i) != i.lower() for i in ids)
+                    or len(set(map(str.lower, ids))) != len(ids)):
+                raise ValueError('Select 1 to 1000 distinct subscription IDs per tenant.')
         selected[tid] = name
         clouds.add(cloud.lower())
     if not selected:

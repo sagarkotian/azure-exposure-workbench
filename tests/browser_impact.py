@@ -38,6 +38,19 @@ try{
   check(nodes().length===8&&new Set(nodes().map(n=>n.dataset.node)).size===8,'one node per asset');
   check(links().length===7&&new Set(links().map(l=>l.dataset.edge)).size===7,'one line per relationship');
   const chooseKind=kind=>impactResult().available.find(i=>G.edges[i][2]===kind);
+  check($('.mapLink.ev-confirmed')&&$('.mapLink.ev-assumed')&&$('.mapLegend .ev-assumed'),'line evidence');
+  const binding=G.edges[chooseKind('binding')],refs=binding[4];
+  binding[4]=[];
+  check(edgeEvidence(chooseKind('binding')).level==='missing'&&pathSummary(impactResult().before.via[vault])==='Missing evidence','missing source overrides assumptions');
+  binding[4]=refs;
+  const row=D.ex.find(x=>x.entryNode===entry),original=row.reachability;
+  for(const status of ['observed_reachable','observed_failure','stale','mixed','untested']){
+    row.reachability=status;
+    const summary=pathConfidence([entry,binding[1]],[chooseKind('binding')]);
+    check(summary.includes(reachLabel(row))&&summary.includes('Workload compromise unverified')&&
+      summary.includes('tested origin')===status.startsWith('observed_'),'scope '+status);
+  }
+  row.reachability=original;
   const select=$('#scenario');
   select.value=chooseKind('role');select.dispatchEvent(new Event('change'));
   check($('.simulation')&&$('.mapLink.cut .cross'),'simulated relationship');
@@ -50,6 +63,9 @@ try{
   $('.mapNode[data-node="'+vault+'"]').click();
   check($('.mapNode.mutedPath')&&$('#mapDetail').textContent.includes('No remaining modeled path')&&
         $('#mapDetail').textContent.includes('role_assignments.csv'),'cut path evidence');
+  check($('.pathConfidence .ev-confirmed').textContent.includes('Identity attached')&&
+    $('.pathConfidence .ev-assumed').textContent.includes('Scope may')&&
+    $('.pathConfidence .ev-missing').textContent.includes('Key Vault data access unverified'),'vault evidence');
   $('.traceHeading button').click();
   check(!$('.mutedPath')&&!$('.mapNode[aria-pressed=true]'),'clear highlight');
   $('.mapZoom button:last-child').click();
@@ -72,6 +88,8 @@ try{
   brSet('depth',4);brOpen(vault,'r');
   brSet('exclude',chooseKind('role'));
   check(impactResult().status.get(entry)==='removed'&&$('.mapNode').textContent.includes('Public entry'),'reverse direction');
+  selectImpact(entry);
+  check($('.pathConfidence').textContent.includes('Reachability')&&$('.pathConfidence').textContent.includes('Key Vault'),'reverse evidence');
   check(JSON.stringify(G)===graphBefore,'unchanged source');
   brClose();go('t');
   check(!$('#q').hidden&&!$('#bCsv').hidden,'analysis controls restored');
@@ -107,6 +125,7 @@ try{
   target.click();
   check($('#mapDetail').textContent.includes('mi-reporting')&&$('#mapDetail').textContent.includes('mi-fallback')&&
         $('#mapDetail').textContent.includes('After'),'both explanations for selected destination');
+  check(document.querySelectorAll('.pathConfidence').length===2,'separate confidence for alternate path');
   check(!$('.mapLink.cut.mutedPath')&&!$('.mapLink.alternate.mutedPath'),'both branches highlighted');
   const pages=$('.mapTools select');
   check(pages.options.length>1,'large graph has ranges');

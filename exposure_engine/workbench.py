@@ -54,6 +54,9 @@ class Workbench(ThreadingHTTPServer):
         self.host = '127.0.0.1:'+str(self.server_port)
         self.url = 'http://'+self.host+self.route
 
+    def endpoints(self):
+        return {self.route+'/change':self.store.change, self.route+'/history':self.store.history}
+
     def page(self):
         local = dict(actor=self.store.actor,rows=self.store.current())
         return document(dict(self.data,workbench=local))
@@ -90,8 +93,7 @@ class Handler(BaseHTTPRequestHandler):
         if (self.headers.get('Host')!=self.server.host or self.headers.get('Origin')!='http://'+self.server.host
                 or self.headers.get_content_type()!='application/json' or self.headers.get('Transfer-Encoding')):
             return self.send(403,{})
-        endpoints = {self.server.route+'/change':self.server.store.change,
-                     self.server.route+'/history':self.server.store.history}
+        endpoints = self.server.endpoints()
         if self.path not in endpoints:
             return self.send(404,{})
         try:

@@ -17,9 +17,15 @@ Reader is the recommended built-in role for the standard collection. An equivale
 
 Resource group grants can produce a narrow view. Subscription-level access alone may miss assignments at parent management groups. Check inherited access separately. Azure Resource Graph filters results by access, so a successful response can still omit resources.
 
+## Guided setup
+
+Run `python -m exposure_engine` and choose **Connect to Azure**. Discovery reads tenant and enabled subscription metadata from your Azure session. Select 1 to 1,000 subscriptions per tenant. The wizard passes explicit IDs to Resource Graph for preflight and collection, then limits the visibility export to that selection. These checks concern selected scope only. They cannot detect other subscriptions hidden from both sources. Inherited assignments and linked resource references may include parent or related IDs.
+
+If a selected subscription is no longer enabled or visible at preflight, that tenant is blocked. The wizard requires resolving or deselecting blocked tenants. The collector repeats the checks and skips any tenant that becomes blocked. Optional setup preferences in `setup.sqlite3` beside the reviews database store tenant and subscription IDs by cloud, separate from Azure authentication. A later saved selection replaces that cloud's previous choices. Always review restored selections.
+
 ## Configure the expected scope
 
-Copy `tenants.example.json` to `tenants.json`. Replace the example IDs below with approved directory and subscription IDs. Supply the expected list from an independent inventory if possible. Never put tokens or passwords in this file.
+For command-line automation, copy `tenants.example.json` to `tenants.json`. Replace the example IDs below with approved directory and subscription IDs. Supply the expected list from an independent inventory if possible. Never put tokens or passwords in this file.
 
 ```json
 {
@@ -35,11 +41,13 @@ Copy `tenants.example.json` to `tenants.json`. Replace the example IDs below wit
 }
 ```
 
+To restrict queries in CLI mode, add a separate `subscriptionIds` array with the approved subscription GUIDs. Without it the CLI retains its default visible scope.
+
 **The expected list checks coverage only.** It does not filter the collection. The collector can read other visible subscriptions in that tenant. Use an appropriately scoped sign-in to limit visibility. An omitted or empty list leaves total subscription coverage unknown. Use unique nonzero GUIDs within each list.
 
 ## What happens before collection
 
-Run `python -m exposure_engine run` after [installing the Azure modules](README.md#one-time-setup). Use `--only "Example"` for one tenant. For each selected tenant, the collector checks the active directory, Azure cloud and requested account, then compares enabled subscriptions from Azure PowerShell and Resource Graph. It checks inventory, networking, role assignments and role definitions with separate read-only queries returning at most one sample each.
+Run `python -m exposure_engine run` after [installing the Azure modules](docs/user-guide.md#one-time-setup). Use `--only "Example"` for one tenant. For each selected tenant, the collector checks the active directory, Azure cloud and requested account, then compares enabled subscriptions from Azure PowerShell and Resource Graph. It checks inventory, networking, role assignments and role definitions with separate read-only queries returning at most one sample each.
 
 | Result | Meaning and action |
 | --- | --- |

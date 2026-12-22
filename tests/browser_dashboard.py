@@ -76,6 +76,7 @@ click('.priorityHead button');
 const endpoint=q('.mapNode:last-child');
 endpoint.focus();endpoint.click();
 check(d.activeElement===endpoint&&endpoint.getAttribute('aria-pressed')==='true','resource path focus');
+check(q('.pathConfidence')&&q('#mapDetail').scrollWidth<=q('#mapDetail').clientWidth+1,'confidence fits');
 const picker=q('#scenario');
 picker.selectedIndex=1;
 picker.dispatchEvent(new w.Event('change'));

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Setup · Azure Exposure Workbench</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e14;--panel:#111620;--line:#293449;--fg:#e6edf7;--sub:#acbbce;--accent:#5ce1eb;--wash:#15343f;--ok:#76dfb8;--warn:#ffd187;--bad:#ff98ab}
+:root.light{color-scheme:light;--bg:#f3f6fa;--panel:white;--line:#d3deea;--fg:#152941;--sub:#50647b;--accent:#006d75;--wash:#e3f4f5;--ok:#06754e;--warn:#934b02;--bad:#b02239}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header,.row,nav,.choice,.line,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:13px 4%;background:var(--panel);border-bottom:1px solid var(--line);font-weight:600}
+svg{width:24px;height:24px;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+main{width:min(810px,94%);margin:clamp(30px,7vh,80px) auto}
+h1{font-size:26px;line-height:1.25;margin:0 0 8px}h2{font-size:17px;margin:0}p{color:var(--sub);margin:6px 0 20px}
+button,select,input{font:inherit;color:inherit;background:var(--panel);border-radius:7px;border:1px solid var(--line);padding:10px 14px;max-width:100%}
+button{cursor:pointer;font-weight:600}button:enabled:hover{background:var(--wash);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.55;cursor:default}.primary{background:var(--accent);color:var(--bg);border-color:transparent}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.grow{flex:1;min-width:0}.right{margin-left:auto}small{display:block;font-size:13px;color:var(--sub);font-weight:400}
+.choice{width:100%;padding:20px;text-align:left;gap:18px;margin-top:12px;flex-wrap:nowrap}.choice b{font-size:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;margin:14px 0;padding:4px 20px;overflow-wrap:anywhere}
+.line{padding:13px 0;border-bottom:1px solid var(--line)}.line:last-child{border:0}.line strong{margin-left:auto}
+label{display:block}input:not([type=checkbox]),select{width:100%;margin-top:6px;background:var(--bg)}input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);flex:none}
+nav{margin-bottom:28px;gap:4px}nav span{flex:1;border-top:2px solid var(--line);padding-top:8px;font-size:13px;color:var(--sub)}nav [aria-current]{border-color:var(--accent);color:var(--accent);font-weight:600}
+footer{border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
+code,.id{font:13px/1.6 Consolas,monospace;overflow-wrap:anywhere}code{color:var(--accent)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.info{color:var(--accent)}
+#msg:not(:empty),#error:not(:empty){padding:12px;background:var(--panel);border:1px solid var(--line);margin:14px 0;border-radius:7px}
+#msg:not(:empty):before{content:'';display:inline-block;background:var(--accent);width:8px;height:8px;border-radius:50%;margin-right:10px}
+[hidden]{display:none}details{margin:12px 0}summary{cursor:pointer;color:var(--accent)}.legal{margin-top:22px;color:var(--sub);font-size:13px}
+@media(max-width:560px){.fields{display:block}.fields label{margin:10px 0}.panel,.choice{padding:12px}.choice{gap:10px}header{font-size:13px;gap:6px}nav span{font-size:12px}button{padding:10px}h1{font-size:22px}}
+</style></head>
+<body><header><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-5 10 5v10l-10 5-10-5zM2 7l10 5 10-5M12 12v10M7 5l10 5v4"/></svg>Azure Exposure Workbench<button class="right" id="theme"></button></header>
+<main><nav aria-label="Setup progress" id="steps"></nav><div id="view"></div>
+<div id="msg" role="status"></div><div id="error" class="bad" role="alert"></div>
+<div class="legal">Local session · Keep this terminal open and the session link private. Press Ctrl+C to stop.</div></main>
+<script>
+const $=s=>document.querySelector(s),view=$('#view');
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+let tenants=[],picked=new Map(),cloud='AzureCloud',auth='browser',approval=null,busy=false;
+function theme(light){
+ document.documentElement.classList.toggle('light',light);
+ $('#theme').textContent=light?'Dark theme':'Light theme';
+}
+theme(matchMedia('(prefers-color-scheme: light)').matches);
+$('#theme').onclick=()=>theme(!document.documentElement.classList.contains('light'));
+function draw(step,title,intro,content){
+ $('#error').textContent='';
+ $('#steps').hidden=!step;
+ $('#steps').innerHTML=['Readiness','Sign in','Scope','Preflight'].map((n,i)=>`<span ${step===i+1?'aria-current="step"':''}>${i+1} ${n}</span>`).join('');
+ view.innerHTML=`<h1 tabindex="-1">${title}</h1><p>${intro}</p>${content}`;
+ $('h1').focus();
+}
+const button=(label,fn,primary=false)=>`<button class="${primary?'primary right':''}" onclick="${fn}">${label}</button>`;
+const back=()=>button('Back','home()');
+const choice=(name,text,fn,d)=>`<button class="choice" onclick="${fn}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span class="grow"><b>${name}</b><small>${text}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+function home(){
+ draw(0,'How would you like to start?','Explore possible paths between Azure resources. All analysis runs locally.',
+ choice('Connect to Azure','Sign in with Microsoft and choose which subscriptions to assess.','ready()','M6 18a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1-1 8H6M12 12v10m-4-6 4-4 4 4')+
+ choice('Explore demo data','Open a fictional tenant with no Azure sign-in.','demo()','M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3M12 6h3m-3 12h3M12 6v12')+
+ choice('Open a saved collection','Review a trusted report folder from a previous run.','existing()','M2 6h8l2 3h10v11H2zM2 12h20')+
+ '<p class="legal">Paths represent configuration relationships. They do not confirm a vulnerability, effective access or compromise.</p>');
+}
+async function call(action,params,message){
+ if(busy)return;
+ busy=true;
+ const controls=[...view.querySelectorAll('button,input,select')].filter(e=>!e.disabled);
+ controls.forEach(e=>e.disabled=true);
+ $('#error').textContent='';$('#msg').textContent=message;
+ try{
+  const res=await fetch(location.pathname+'/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...params})});
+  const data=await res.json();
+  if(!res.ok)throw Error(data.error||'Session expired. Restart setup.');
+  if(data.url)location.replace(data.url);
+  return data;
+ }catch(e){$('#error').textContent=e.message+' Check the terminal for details.'}
+ finally{busy=false;controls.forEach(e=>e.disabled=false);$('#msg').textContent=''}
+}
+function demo(){call('demo',{},'Opening the fictional Workbench…')}
+function existing(){
+ draw(0,'Open a saved collection','Use a trusted local folder containing run_manifest.json, evidence.json and changes.json.',
+ '<label>Absolute report folder<input id="folder" autocomplete="off"></label><footer>'+back()+button('Open report','openFolder()',true)+'</footer>');
+}
+function openFolder(){call('open',{folder:$('#folder').value.trim()},'Loading report…')}
+const line=(name,status,tone='')=>`<div class="line"><span>${esc(name)}</span><strong class="${tone}">${esc(status)}</strong></div>`;
+async function ready(){
+ const r=await call('requirements',{},'Checking PowerShell and Azure modules…');if(!r)return;
+ const ok=r.shell&&r.accounts&&r.graph;
+ draw(1,'Check your environment','The collector uses Azure PowerShell to read resource configuration.',
+ '<div class="panel">'+[['Python and SQLite',true],['PowerShell',r.shell],['Az.Accounts',r.accounts],['Az.ResourceGraph',r.graph]].map(([k,v])=>line(k,v===true?'Available':v||'Missing',v?'ok':'warn')).join('')+'</div>'+
+ (ok?'':(!r.shell?'<p>Install PowerShell and restart setup.</p>':'<p>Run this in PowerShell, then check again.</p><code>Install-Module Az.Accounts, Az.ResourceGraph -Scope CurrentUser</code>'))+
+ '<footer>'+back()+(ok?button('Continue','signin(false)',true):button('Check again','ready()',true))+'</footer>');
+}
+function signin(append){
+ draw(2,append?'Add an account':'Connect to Azure','Microsoft handles authentication. Use an account with Reader access on the subscriptions you plan to review.',
+ `<div class="row fields"><label class="grow">Azure cloud<select id="cloud" ${append?'disabled':''}><option value="AzureCloud">Azure public cloud</option><option value="AzureUSGovernment">US Government</option><option value="AzureChinaCloud">China</option></select></label>
+ <label class="grow">Authentication<select id="auth"><option value="browser">Microsoft sign-in</option><option value="device">Device code in terminal</option><option value="session">Existing Azure session</option></select></label></div>
+ <details><summary>Sign in to a specific tenant</summary><label>Directory ID<input id="tid" autocomplete="off" placeholder="Tenant GUID"></label></details>
+ <small>Additional Microsoft prompts may appear during discovery, preflight or collection. Check your terminal for device codes. Adding the same directory replaces its previous account.</small>
+ <footer>${button('Back',append?'scope()':'ready()')}${button('Discover tenants','discover('+append+')',true)}</footer>`);
+ $('#cloud').value=cloud;$('#auth').value=auth;
+}
+async function discover(append){
+ cloud=$('#cloud').value;auth=$('#auth').value;
+ const r=await call('discover',{cloud,auth,append,tenant:$('#tid').value.trim()},'Waiting for Microsoft authentication. Check the sign-in window or terminal…');
+ if(!r)return;
+ if(!append)picked.clear();
+ tenants=r.tenants;
+ for(const t of tenants){
+  const ids=picked.get(t.id)||new Set(r.saved[t.id]||[]);
+  picked.set(t.id,new Set([...ids].filter(i=>Object.hasOwn(t.subs,i))));
+  t.missing=(r.saved[t.id]||[]).filter(i=>!Object.hasOwn(t.subs,i));
+ }
+ scope();
+}
+function scope(){
+ approval=null;
+ draw(3,'Choose your subscriptions','Only selected subscriptions will be queried. Review any restored selections before continuing.',
+ `<div class="row"><input class="grow" aria-label="Search directories and subscriptions" placeholder="Search name, account or ID…" oninput="filter(this.value)">${button('Add account','signin(true)')}</div>`+
+ tenants.map((t,k)=>`<section class="panel"><div class="line"><div class="grow"><h2>${esc(t.name)}</h2><small>${esc(t.account)} · ${esc(t.id)}</small></div>
+ ${Object.keys(t.subs).length?button('Select all','allSubs('+k+',true)')+button('Clear','allSubs('+k+',false)'):esc(t.state)}</div>
+ ${t.missing.length?'<p class="warn">'+t.missing.length+' previously saved subscriptions unavailable. They will be excluded.</p>':''}
+ ${Object.entries(t.subs).map(([id,name])=>`<label class="line"><input type="checkbox" data-dir="${k}" value="${esc(id)}" ${picked.get(t.id).has(id)?'checked':''} onchange="pick(this)"><span>${esc(name)}<small class="id">${esc(id)}</small></span></label>`).join('')}</section>`).join('')+
+ `<footer>${button('Back','signin(false)')}<span id="count"></span><button class="primary right" id="check" onclick="checkScope()">Check permissions</button></footer>`);
+ count();
+}
+function filter(q){
+ q=q.trim().toLowerCase();
+ for(const panel of view.querySelectorAll('section')){
+  const match=panel.firstElementChild.textContent.toLowerCase().includes(q);
+  for(const row of panel.querySelectorAll('label'))row.hidden=!match&&!row.textContent.toLowerCase().includes(q);
+  panel.hidden=!match&&!panel.querySelector('label:not([hidden])');
+ }
+}
+function pick(el,update=true){
+ const ids=picked.get(tenants[+el.dataset.dir].id);
+ if(el.checked)ids.add(el.value);else ids.delete(el.value);
+ if(update)count();
+}
+function allSubs(k,on){
+ for(const el of view.querySelectorAll('label:not([hidden]) input[data-dir="'+k+'"]')){el.checked=on;pick(el,false)}
+ count();
+}
+function count(){
+ const n=[...picked.values()].reduce((a,b)=>a+b.size,0);
+ $('#count').textContent=n+' selected';$('#check').disabled=!n;
+}
+async function checkScope(){
+ const selection=Object.fromEntries([...picked].filter(([,s])=>s.size).map(([k,s])=>[k,[...s]]));
+ const r=await call('check',{selection},'Checking selected subscriptions and Resource Graph access. Watch for Microsoft prompts…');
+ if(!r)return;
+ approval=r.token;
+ const labels={subscriptions:'Subscriptions',inventory:'Resource inventory',network:'Network resources',roleAssignments:'IAM assignments',roleDefinitions:'Role definitions'};
+ draw(4,'Review coverage','Ready means the queries ran and selected subscriptions matched. Empty samples are inconclusive. Effective permissions and internet reachability remain unverified.',
+ r.checks.map(c=>{
+  const t=tenants.find(x=>x.id===c.tenantId);
+  return '<section class="panel">'+line(t.name,c.status,c.status==='Ready'?'ok':c.status==='Blocked'?'bad':'warn')+
+   '<small>'+esc(t.account)+' · '+esc(t.id)+'</small>'+
+   line('Authentication',c.authentication)+line('Subscriptions confirmed',(c.matchedEnabled??'—')+' / '+selection[t.id].length)+
+   '<details><summary>Selected subscriptions</summary>'+selection[t.id].map(id=>line(t.subs[id],id)).join('')+'</details>'+
+   Object.entries(c.probes||{}).map(([k,v])=>line(labels[k],v,v==='Observed'?'ok':'warn')).join('')+
+   (c.unconfirmedExpected?.length?'<p class="warn">Unconfirmed subscriptions<br>'+c.unconfirmedExpected.map(esc).join('<br>')+'</p>':'')+
+   (c.reason?'<p class="bad">'+esc(c.reason)+'</p>':'')+'</section>';
+ }).join('')+
+ (approval?'<label><input id="remember" type="checkbox"> Remember selected IDs on this device after collection</label>':'<p>Resolve or deselect blocked tenants before collecting.</p>')+
+ '<footer>'+button('Edit scope','scope()')+button('Retry checks','checkScope()')+(approval?button(r.checks.some(c=>c.status==='Partial')?'Collect with gaps':'Start collection','collectNow()',true):'')+'</footer>');
+}
+async function collectNow(){
+ if(!approval)return;
+ const token=approval;approval=null;
+ const r=await call('collect',{token,remember:$('#remember').checked},'Rechecking scope and collecting. Follow progress and authentication prompts in the terminal…');
+ if(!r){$('#remember').disabled=true;view.querySelector('footer .primary').disabled=true;$('#error').textContent+=' Retry checks before collecting again.'}
+}
+home();
+</script></body></html>

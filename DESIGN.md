@@ -21,7 +21,7 @@ Keep the navy application bar, Segoe UI and recognizable tenant tree. Use restra
 | Infrastructure, chart | #8071CC | #BDABFF |
 | No public binding, chart | #94A7BF | #7790B1 |
 
-Use text labels and counts alongside color. Reserve mint for positive observations and lavender for classification. Use 14px body text, 12–13px controls and data labels, 16px section titles, 23px page titles and 25px metrics. Use tabular numerals and monospace for technical identifiers. Keep a 4px spacing base, 8–12px control gaps, 16–24px section gaps, thin borders and 6–9px corners.
+Use text labels and counts alongside color. Reserve mint for positive observations and lavender for classification. Use 14px body text, 12â€“13px controls and data labels, 16px section titles, 23px page titles and 25px metrics. Use tabular numerals and monospace for technical identifiers. Keep a 4px spacing base, 8â€“12px control gaps, 16â€“24px section gaps, thin borders and 6â€“9px corners.
 
 ## Interaction and evidence
 
@@ -42,3 +42,11 @@ For blast radius, overlay the current and proposed relationships on one graph wi
 Use real buttons for graph nodes. Hover or keyboard focus previews a trace. Activation pins it and reveals its evidence. Keep zoom and fit controls next to the legend. On small screens, keep labels legible with scrolling inside the graph. Limit dense views to 12 destinations per range and keep the simulated cut in context. Summary counts and CSV exports cover the bounded search across all ranges.
 
 Use the existing Python renderer, inline HTML, CSS variables, ordinary JavaScript and local SVGs. Keep the viewer portable with no font downloads or chart dependencies. Update dashboard.css and dashboard.js together with report.html and browser_dashboard.py. Avoid decorative gauges, unrelated imagery, large headline treatments, ornamental badges and extra theme variants.
+
+## Local setup
+
+Offer the demo, a trusted saved collection and Azure connection from one screen. Keep the four stages visible during setup. Use explicit subscription selection, account and directory labels, a reviewable scope and text alongside check colors. Only a confirmed action starts collection. Keep live sign-in out of portable and hosted reports.
+
+## Path confidence
+
+Use solid lines for sourced configuration, dashed lines for assumptions and dotted lines for missing support. During simulations, line styles show outcomes. Keep the evidence breakdown on each selected route, with source references available on demand. Scoped observations cannot establish compromise or effective permissions.

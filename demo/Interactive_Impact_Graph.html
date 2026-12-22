@@ -754,6 +754,21 @@ html{scrollbar-color:var(--neutral) var(--soft)}
  #mapScroll{max-height:65vh}
 }
 
+.mapLegend .ev-confirmed{--link:var(--accent)}
+.mapLegend .ev-assumed,.mapLink.related.ev-assumed{--link:var(--rev)}
+.mapLegend .ev-missing,.mapLink.related.ev-missing{--link:var(--mut)}
+.mapLegend .ev-assumed i{border-top-style:dashed}
+.mapLegend .ev-missing i{border-top-style:dotted}
+.mapLink.related.ev-assumed .wire,.connector.ev-assumed svg{stroke-dasharray:7 5}
+.mapLink.related.ev-missing .wire,.connector.ev-missing svg{stroke-dasharray:1 5;stroke-linecap:round}
+.connector.ev-assumed{color:var(--rev)}
+.pathConfidence{margin:8px 0;overflow-wrap:anywhere}
+.confidenceGroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:10px;margin-top:6px}
+.confidenceGroups>div{padding-left:10px;border-left:3px solid var(--accent)}
+.confidenceGroups .ev-assumed{border-left:3px dashed var(--rev)}
+.confidenceGroups .ev-missing{border-left:3px dotted var(--mut)}
+.confidenceGroups ul{list-style:none;margin:0;padding:0}
+
 </style>
 </head>
 <body>
@@ -2020,11 +2035,61 @@ function evidenceBadge(e){
   const observed=['observed_reachable','observed_failure'].includes(e.reachability);
   return `<span class="signal ${observed?'signalObserved':'signalReview'}" title="${esc(observed?'Scoped observation only':'Reachability needs validation')}">${esc(reachLabel(e))}</span>`;
 }
+// Confidence describes the recorded relationships, never the feasibility of an attack.
+const evidenceNames={confirmed:'Confirmed relationship',assumed:'Assumption',missing:'Missing evidence'};
+const relationshipFacts=new Map([
+    ['binding','Public binding configured'],['identity','Identity attached'],
+    ['role','Role assigned'],['read','Role assigned'],
+    ['net','VNet membership recorded'],['peer','Peering recorded'],
+    ['member','Scope may allow access to this resource'],['neighbor','Network neighbors may communicate']
+]);
+function edgeSources(idx){
+  const refs=G.edges[idx][4];
+  return Array.isArray(refs)?refs.filter(r=>typeof r==='string'&&r.trim()):[];
+}
+function edgeEvidence(idx){
+  const [,,kind,label]=G.edges[idx];
+  if(!relationshipFacts.has(kind)||!edgeSources(idx).length)
+    return {level:'missing',text:'Unverified link · '+label};
+  return {level:['member','neighbor'].includes(kind)?'assumed':'confirmed',text:relationshipFacts.get(kind)+(['role','read'].includes(kind)?' · '+label:'')};
+}
+function pathSummary(edges){
+  const levels=edges.map(i=>edgeEvidence(i).level);
+  if(levels.includes('missing'))return 'Missing evidence';
+  if(levels.includes('assumed'))return 'Assumption';
+  return 'Confirmed configuration';
+}
 function pathEvidence(edges){
-  const types=edges.map(i=>G.edges[i][2]);
-  if(types.some(k=>['net','peer','neighbor'].includes(k)))return pill('med','Inferred · network hypothesis');
-  if(types.some(k=>['member','role','read'].includes(k)))return pill('med','Declared scope · needs validation');
-  return pill('i','Recorded configuration');
+  const label=pathSummary(edges);
+  return pill(label==='Confirmed configuration'?'i':'med',label);
+}
+function pathConfidence(ids,edges){
+  const groups={confirmed:[],assumed:[],missing:[]};
+  for(const idx of edges){
+    const {level,text}=edgeEvidence(idx);
+    if(level==='assumed'&&G.edges[idx][2]==='member')groups.confirmed.push('Resource in scope');
+    groups[level].push(text);
+  }
+  const kinds=edges.map(i=>G.edges[i][2]);
+  const entry=ids.find(id=>G.nodes[id].type==='Public entry');
+  if(entry!==undefined){
+    const row=D.ex.find(e=>e.entryNode===entry);
+    const observation=reachLabel(row||{});
+    if(['observed_reachable','observed_failure'].includes(row?.reachability))
+      groups.confirmed.push(observation+' · tested origin and time only');
+    else groups.missing.push('Reachability · '+observation);
+  }
+  if(kinds.includes('binding'))groups.missing.push('Workload compromise unverified');
+  if(kinds.includes('identity'))groups.assumed.push('Workload could use the identity');
+  if(kinds.some(k=>['net','peer','neighbor'].includes(k)))groups.missing.push('Network traffic unverified');
+  if(kinds.some(k=>['role','read','member'].includes(k)))
+    groups.missing.push(ids.some(i=>G.nodes[i].type==='Key Vault')?'Key Vault data access unverified':'Effective permissions unverified');
+  const status=groups.assumed.length||groups.missing.length?'Needs validation':'Configuration only';
+  const headings={confirmed:'Confirmed',assumed:'Assumptions',missing:'Missing evidence'};
+  return `<div class="pathConfidence"><b>Path confidence</b> · ${status}
+    <div class="confidenceGroups">${Object.entries(groups).filter(([,items])=>items.length).map(([level,items])=>
+      `<div class="ev-${level}"><b>${headings[level]}</b><ul>${[...new Set(items)].map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`
+    ).join('')}</div></div>`;
 }
 function describeControl(idx){
   const [a,b,kind,title]=G.edges[idx];
@@ -2037,8 +2102,10 @@ function impactPath(result,target,start){
   return '<div class="impactPath">'+ids.map((id,k)=>{
     const node=G.nodes[id],idx=edges[k],edge=G.edges[idx];
     const state=id===start?'origin':'related';
+    const level=edge&&edgeEvidence(idx).level;
+    const caption=edge&&(level==='confirmed'?(edge[2]==='identity'?'Attached':edge[3]):evidenceNames[level]);
     return `<span title="${esc(node.id)}" class="impactNode ${state}"><small>${esc(node.type)}</small>
-      <b>${esc(node.label)}</b>${nodeBadge(id)}</span>${edge?`<span class="connector" title="${esc(edge[3])}"><span>${esc(edge[3])}</span>
+      <b>${esc(node.label)}</b>${nodeBadge(id)}</span>${edge?`<span class="connector ev-${level}" title="${esc(caption)}"><span>${esc(caption)}</span>
       <svg viewBox="0 0 64 12" aria-hidden="true"><path d="M0 6H61M55 1l6 5-6 5"/></svg></span>`:''}`;
   }).join('')+'</div>';
 }
@@ -2055,7 +2122,7 @@ function impactExport(){
   const format=(result,id,edges=false)=>{
     const values=edges?result.via[id]:result.paths[id];
     if(!values)return '';
-    return (BR.dir==='r'?values.slice().reverse():values).map(k=>edges?G.edges[k][3]+' ('+G.edges[k][4].join(', ')+')':G.nodes[k].id).join(' -> ');
+    return (BR.dir==='r'?values.slice().reverse():values).map(k=>edges?G.edges[k][3]+' ('+edgeSources(k).join(', ')+')':G.nodes[k].id).join(' -> ');
   };
   download('simulated-impact.csv',['Tenant','Proposed change','Type','Resource ID','Outcome','Before','After','Prior evidence','Remaining evidence','Hops','Search limits'],
     c.ids.map(i=>[G.nodes[i].tenant,describeControl(c.excluded),G.nodes[i].type,G.nodes[i].id,stateLabel[c.status.get(i)],
@@ -2172,16 +2239,17 @@ function mapScene(view){
     const from=pos.get(a),to=pos.get(b);
     const offset=(parallel.indexOf(idx)-(parallel.length-1)/2)*32;
     const x=from.x+width,y=from.y+height/2+offset,u=to.x,v=to.y+height/2+offset;
-    const level=14+17*lane;
-    const d=skip?`M${x} ${y}H${x+12}V${level}H${u-12}V${v}H${u}`:
+    const laneY=14+17*lane;
+    const d=skip?`M${x} ${y}H${x+12}V${laneY}H${u-12}V${v}H${u}`:
       `M${x} ${y}C${x+gap*.55} ${y} ${u-gap*.55} ${v} ${u} ${v}`;
     if(skip)lane++;
-    const mx=(x+u)/2,my=skip?level:(y+v)/2;
+    const mx=(x+u)/2,my=skip?laneY:(y+v)/2;
     const label=G.edges[idx][3],cut=state==='cut';
     const key=G.edges[idx][2];
-    const caption=({binding:'Bound to',identity:'Uses',read:'Reader',role:label.length<=12?label:'Role'})[key];
+    const {level}=edgeEvidence(idx);
+    const caption=level==='missing'?'Unknown':level==='assumed'?'Possible':({binding:'Bound to',identity:'Attached',read:'Reader',role:label.length<=12?label:'Role'})[key];
     const single=!skip&&y===v&&parallel.length===1&&links.filter(e=>e.a===a||e.b===b).length===1;
-    return `<g class="mapLink ${state}" data-edge="${idx}"><title>${esc(label)} · ${mapStates[state]}</title>
+    return `<g class="mapLink ${state} ev-${level}" data-edge="${idx}"><title>${evidenceNames[level]} · ${esc(label)} · ${mapStates[state]}</title>
       <path class="wire" d="${d}"/><path class="tip" d="M${u-8} ${v-4}l8 4-8 4z"/>
       ${single&&caption?`<text x="${mx}" y="${my-15}">${esc(caption)}</text>`:''}
       ${cut?`<g transform="translate(${mx} ${my})"><circle r="10"/><path class="cross" d="M-4 -4L4 4M-4 4L4 -4"/></g>`:''}</g>`;
@@ -2201,12 +2269,6 @@ function mapScene(view){
   return `<div class="mapScene" style="width:${W}px;height:${H}px">
     <svg width="${W}" height="${H}" aria-hidden="true">${wires}</svg>${nodes}</div>`;
 }
-function pathSummary(edges){
-  const kinds=edges.map(idx=>G.edges[idx][2]);
-  if(kinds.some(k=>['net','peer','neighbor'].includes(k)))return 'Hypothesis';
-  if(kinds.some(k=>['member','role','read'].includes(k)))return 'Declared scope';
-  return 'Configured';
-}
 function markTrace(id){
   const scene=$('.mapScene');
   if(!scene)return;
@@ -2224,15 +2286,15 @@ function selectImpact(id){
   markTrace(id);
   for(const b of document.querySelectorAll('.mapNode'))b.setAttribute('aria-pressed',String(id===+b.dataset.node));
   const detail=$('#mapDetail');
-  if(id==null){detail.innerHTML='Select a resource to trace its connections and inspect the evidence.';return}
+  if(id==null){detail.innerHTML='Select a resource to see path confidence and missing evidence.';return}
   const proof=(result,title)=>{
     const order=arr=>reverse?arr.slice().reverse():arr;
     const ids=order(result.paths[id]),edges=order(result.via[id]);
     const label=ids.map(k=>G.nodes[k].label).join(' → ');
-    return `<div><b>${title}</b> ${esc(label)} ${edges.length?pathEvidence(edges):''}
+    return `<div><b>${title}</b> ${esc(label)} ${edges.length?pathConfidence(ids,edges):''}
       <details><summary>Evidence and IDs</summary>${ids.map((k,j)=>{
         const edge=G.edges[edges[j]];
-        return `<div>${esc(G.nodes[k].id)}</div>${edge?`<b>${esc(edge[3])}</b> · ${esc(edge[4].join(', '))}`:''}`;
+        return `<div>${esc(G.nodes[k].id)}</div>${edge?`<b>${esc(edge[2]==='identity'?'Identity attached':edge[3])}</b> · ${evidenceNames[edgeEvidence(edges[j]).level]} · ${esc(edgeSources(edges[j]).join(', '))}`:''}`;
       }).join('')}</details></div>`;
   };
   const state=c.status.get(id),changed=c.active&&!!state&&state!=='retained';
@@ -2242,6 +2304,7 @@ function selectImpact(id){
     <button class="chip" onclick="clearImpact()">Clear highlight</button></div>
     ${c.before.paths[id]?proof(c.before,changed?'Before':'Current'):proof(c.after,'Alternate path')}
     ${changed?c.after.paths[id]?proof(c.after,'After'):`<div><b>After</b> ${after}</div>`:''}`;
+  detail.scrollIntoView({block:'nearest'});
 }
 function clearImpact(){
   const node=$('.mapNode[aria-pressed="true"]');
@@ -2283,12 +2346,14 @@ function impactMap(c,shown,reverse){
   const page=Math.min(BR.page||0,Math.floor((shown.length-1)/mapPageSize)),start=BR.node;
   const slice=mapSlice(c,shown,start,reverse,page);
   impactView={c,reverse,start,slice,focus:null};
-  const legend=c.active?['retained','cut','removed','alternate','unknown']:['related'];
+  const legend=c.active?['retained','cut','removed','alternate','unknown']:[];
+  const levels=new Set(slice.links.map(l=>edgeEvidence(l.idx).level));
   const paging=shown.length>mapPageSize;
   return `<section class="impactMap" aria-label="Blast radius graph">
     <div class="mapTools">
-      <div class="mapLegend">${legend.filter(s=>slice.links.some(l=>l.state===s)).map(s=>
-        `<span class="${s}"><i aria-hidden="true"></i>${s==='related'?'Modeled path':mapStates[s]}</span>`).join('')}</div>
+      <div class="mapLegend">${c.active?'':Object.keys(evidenceNames).filter(k=>levels.has(k)).map(k=>
+        `<span class="ev-${k}"><i aria-hidden="true"></i>${evidenceNames[k]}</span>`).join('')}${legend.filter(s=>slice.links.some(l=>l.state===s)).map(s=>
+        `<span class="${s}"><i aria-hidden="true"></i>${mapStates[s]}</span>`).join('')}</div>
       ${paging?`<label>Destinations <select aria-label="Destination range" onchange="mapPage(+this.value)">
         ${Array.from({length:Math.ceil(shown.length/mapPageSize)},(_,j)=>`<option value="${j}" ${j===page?'selected':''}>${j*mapPageSize+1}–${Math.min(shown.length,(j+1)*mapPageSize)} of ${shown.length}</option>`).join('')}
         </select></label>`:''}
@@ -2297,7 +2362,7 @@ function impactMap(c,shown,reverse){
       <button aria-label="Zoom in" onclick="zoomImpact(.15)">+</button></div>
     </div>
     <div id="mapScroll" tabindex="0" role="region" aria-label="Relationship graph. Select a node to inspect its path.">${mapScene(impactView)}</div>
-    <div id="mapDetail" aria-live="polite">Select a resource to trace its connections and inspect the evidence.</div>
+    <div id="mapDetail" aria-live="polite">Select a resource to see path confidence and missing evidence.</div>
   </section>`;
 }
 

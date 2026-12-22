@@ -63,7 +63,9 @@ def write_snapshot(out, current, previous=None, *, synthetic=False):
 def main():
     parser = argparse.ArgumentParser(prog="python -m exposure_engine",
                                      description="Collect Azure inventory or analyze local exports, then open the SQLite Workbench.")
-    commands = parser.add_subparsers(dest="mode", required=True)
+    commands = parser.add_subparsers(dest="mode")
+    setup = commands.add_parser("setup", help="Open the local guided setup")
+    setup.add_argument("--no-open", action="store_true")
     live = commands.add_parser("run", help="Collect Azure data, process a fresh run and open the SQLite Workbench")
     live.add_argument("--tenants", type=Path, default=Path("tenants.json"), help="Tenant configuration file")
     live.add_argument("--only", help="Select one enabled tenant by its configured name")
@@ -90,6 +92,10 @@ def main():
     read.add_argument("--cloud", default="AzureCloud", help="Cloud namespace for both inputs")
     args = parser.parse_args()
     try:
+        if args.mode in (None, "setup"):
+            from .setup import launch_setup
+            launch_setup(getattr(args, "no_open", False))
+            return
         if args.mode == "workbench":
             from .workbench import launch
             launch(args.folder, args.db, args.no_open)

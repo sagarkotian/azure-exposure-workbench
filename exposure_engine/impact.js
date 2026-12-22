@@ -24,11 +24,61 @@ function evidenceBadge(e){
   const observed=['observed_reachable','observed_failure'].includes(e.reachability);
   return `<span class="signal ${observed?'signalObserved':'signalReview'}" title="${esc(observed?'Scoped observation only':'Reachability needs validation')}">${esc(reachLabel(e))}</span>`;
 }
+// Confidence describes the recorded relationships, never the feasibility of an attack.
+const evidenceNames={confirmed:'Confirmed relationship',assumed:'Assumption',missing:'Missing evidence'};
+const relationshipFacts=new Map([
+    ['binding','Public binding configured'],['identity','Identity attached'],
+    ['role','Role assigned'],['read','Role assigned'],
+    ['net','VNet membership recorded'],['peer','Peering recorded'],
+    ['member','Scope may allow access to this resource'],['neighbor','Network neighbors may communicate']
+]);
+function edgeSources(idx){
+  const refs=G.edges[idx][4];
+  return Array.isArray(refs)?refs.filter(r=>typeof r==='string'&&r.trim()):[];
+}
+function edgeEvidence(idx){
+  const [,,kind,label]=G.edges[idx];
+  if(!relationshipFacts.has(kind)||!edgeSources(idx).length)
+    return {level:'missing',text:'Unverified link · '+label};
+  return {level:['member','neighbor'].includes(kind)?'assumed':'confirmed',text:relationshipFacts.get(kind)+(['role','read'].includes(kind)?' · '+label:'')};
+}
+function pathSummary(edges){
+  const levels=edges.map(i=>edgeEvidence(i).level);
+  if(levels.includes('missing'))return 'Missing evidence';
+  if(levels.includes('assumed'))return 'Assumption';
+  return 'Confirmed configuration';
+}
 function pathEvidence(edges){
-  const types=edges.map(i=>G.edges[i][2]);
-  if(types.some(k=>['net','peer','neighbor'].includes(k)))return pill('med','Inferred · network hypothesis');
-  if(types.some(k=>['member','role','read'].includes(k)))return pill('med','Declared scope · needs validation');
-  return pill('i','Recorded configuration');
+  const label=pathSummary(edges);
+  return pill(label==='Confirmed configuration'?'i':'med',label);
+}
+function pathConfidence(ids,edges){
+  const groups={confirmed:[],assumed:[],missing:[]};
+  for(const idx of edges){
+    const {level,text}=edgeEvidence(idx);
+    if(level==='assumed'&&G.edges[idx][2]==='member')groups.confirmed.push('Resource in scope');
+    groups[level].push(text);
+  }
+  const kinds=edges.map(i=>G.edges[i][2]);
+  const entry=ids.find(id=>G.nodes[id].type==='Public entry');
+  if(entry!==undefined){
+    const row=D.ex.find(e=>e.entryNode===entry);
+    const observation=reachLabel(row||{});
+    if(['observed_reachable','observed_failure'].includes(row?.reachability))
+      groups.confirmed.push(observation+' · tested origin and time only');
+    else groups.missing.push('Reachability · '+observation);
+  }
+  if(kinds.includes('binding'))groups.missing.push('Workload compromise unverified');
+  if(kinds.includes('identity'))groups.assumed.push('Workload could use the identity');
+  if(kinds.some(k=>['net','peer','neighbor'].includes(k)))groups.missing.push('Network traffic unverified');
+  if(kinds.some(k=>['role','read','member'].includes(k)))
+    groups.missing.push(ids.some(i=>G.nodes[i].type==='Key Vault')?'Key Vault data access unverified':'Effective permissions unverified');
+  const status=groups.assumed.length||groups.missing.length?'Needs validation':'Configuration only';
+  const headings={confirmed:'Confirmed',assumed:'Assumptions',missing:'Missing evidence'};
+  return `<div class="pathConfidence"><b>Path confidence</b> · ${status}
+    <div class="confidenceGroups">${Object.entries(groups).filter(([,items])=>items.length).map(([level,items])=>
+      `<div class="ev-${level}"><b>${headings[level]}</b><ul>${[...new Set(items)].map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`
+    ).join('')}</div></div>`;
 }
 function describeControl(idx){
   const [a,b,kind,title]=G.edges[idx];
@@ -41,8 +91,10 @@ function impactPath(result,target,start){
   return '<div class="impactPath">'+ids.map((id,k)=>{
     const node=G.nodes[id],idx=edges[k],edge=G.edges[idx];
     const state=id===start?'origin':'related';
+    const level=edge&&edgeEvidence(idx).level;
+    const caption=edge&&(level==='confirmed'?(edge[2]==='identity'?'Attached':edge[3]):evidenceNames[level]);
     return `<span title="${esc(node.id)}" class="impactNode ${state}"><small>${esc(node.type)}</small>
-      <b>${esc(node.label)}</b>${nodeBadge(id)}</span>${edge?`<span class="connector" title="${esc(edge[3])}"><span>${esc(edge[3])}</span>
+      <b>${esc(node.label)}</b>${nodeBadge(id)}</span>${edge?`<span class="connector ev-${level}" title="${esc(caption)}"><span>${esc(caption)}</span>
       <svg viewBox="0 0 64 12" aria-hidden="true"><path d="M0 6H61M55 1l6 5-6 5"/></svg></span>`:''}`;
   }).join('')+'</div>';
 }
@@ -59,7 +111,7 @@ function impactExport(){
   const format=(result,id,edges=false)=>{
     const values=edges?result.via[id]:result.paths[id];
     if(!values)return '';
-    return (BR.dir==='r'?values.slice().reverse():values).map(k=>edges?G.edges[k][3]+' ('+G.edges[k][4].join(', ')+')':G.nodes[k].id).join(' -> ');
+    return (BR.dir==='r'?values.slice().reverse():values).map(k=>edges?G.edges[k][3]+' ('+edgeSources(k).join(', ')+')':G.nodes[k].id).join(' -> ');
   };
   download('simulated-impact.csv',['Tenant','Proposed change','Type','Resource ID','Outcome','Before','After','Prior evidence','Remaining evidence','Hops','Search limits'],
     c.ids.map(i=>[G.nodes[i].tenant,describeControl(c.excluded),G.nodes[i].type,G.nodes[i].id,stateLabel[c.status.get(i)],

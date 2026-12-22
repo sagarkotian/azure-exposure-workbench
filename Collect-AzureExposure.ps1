@@ -165,7 +165,7 @@ function Invoke-GraphQuery {
     do {
         $page++
         $args2 = @{ Query = $Query; First = $PageSize; ErrorAction = 'Stop' }
-        if ($tenantScope) { $args2.UseTenantScope = $true } else { $args2.Subscription = $Subscriptions }
+        if ($tenantScope -and !$Subscriptions.Count) { $args2.UseTenantScope = $true } else { $args2.Subscription = $Subscriptions }
         if ($skipToken) { $args2.SkipToken = $skipToken } elseif ($skip -gt 0) { $args2.Skip = $skip }
         $resp = $null
         for ($try = 1; $try -le 4; $try++) {
@@ -319,8 +319,25 @@ function Invoke-TenantPreflight($Tenant, $Check) {
         $Check.visibleEnabled = $null
         Write-Log '  Preflight subscription listing failed. Visibility is unknown.' 'WARN'
     }
+    $restricted = $Tenant.PSObject.Properties['subscriptionIds']
+    if ($restricted) {
+        $ids = $Tenant.subscriptionIds
+        if ($ids -isnot [array] -or !$ids.Count -or $ids.Count -gt 1000) {
+            throw 'Select between 1 and 1000 enabled subscriptions per tenant.'
+        }
+        foreach ($id in $ids) {
+            if ($id -isnot [string] -or $id -notin $visible) {
+                throw 'A selected subscription is unavailable. Refresh your selection.'
+            }
+        }
+        $visible = @($ids | Sort-Object -Unique)
+        $Check.visibleEnabled = $visible.Count
+        $Check.selectedSubscriptions = $visible
+    }
     $legacy = -not (Get-Command Search-AzGraph).Parameters.ContainsKey('UseTenantScope')
     if ($legacy -and !$visible.Count) { throw 'No fallback subscription scope. Check sign-in and update Az.ResourceGraph.' }
+    $queryScope = @()
+    if ($legacy -or $restricted) { $queryScope = $visible }
     $queries = [ordered]@{
         subscriptions = "ResourceContainers | where type =~ 'microsoft.resources/subscriptions' | project id, subscriptionId, state=tostring(properties.state) | order by id asc"
         inventory = 'Resources | project id | take 1'
@@ -333,7 +350,7 @@ function Invoke-TenantPreflight($Tenant, $Check) {
     $failed = 0
     foreach ($key in $queries.Keys) {
         try {
-            $rows = Invoke-GraphQuery -Query $queries[$key] -Subscriptions $visible
+            $rows = Invoke-GraphQuery -Query $queries[$key] -Subscriptions $queryScope
             if ($key -eq 'subscriptions') {
                 $graph = @($rows | Where-Object { $_.subscriptionId -and $_.state -eq 'Enabled' } |
                     ForEach-Object { $_.subscriptionId } | Sort-Object -Unique)
@@ -357,7 +374,7 @@ function Invoke-TenantPreflight($Tenant, $Check) {
                 else { 'expected subscription coverage unknown' }
     Write-Log ("  Preflight {0}: {1} enabled subscriptions confirmed by both sources, {2}. Check Reader scope for gaps." -f
         $Check.status,$matched.Count,$baseline) $(if ($Check.status -eq 'Partial') { 'WARN' } else { 'INFO' })
-    if ($legacy) { return $visible }
+    return $queryScope
 }
 
 function Invoke-TenantCollection($Tenant, [string]$RunDir, $Preflight, [string[]]$subs) {
@@ -387,6 +404,9 @@ function Invoke-TenantCollection($Tenant, [string]$RunDir, $Preflight, [string[]
     $sw = [Diagnostics.Stopwatch]::StartNew()
     try {
         $acc = @(Get-AzSubscription -TenantId $Tenant.tenantId -ErrorAction Stop | ForEach-Object { [pscustomobject]@{ SubscriptionId = $_.Id; Name = $_.Name; State = [string]$_.State } })
+        if ($Tenant.PSObject.Properties['subscriptionIds']) {
+            $acc = @($acc | Where-Object { $_.SubscriptionId -in $subs })
+        }
         $accessiblePath = Join-Path $dir 'accessible_subscriptions.csv'
         if ($acc.Count) { $acc | Export-Csv -LiteralPath $accessiblePath -NoTypeInformation -Encoding UTF8 }
         else { 'SubscriptionId,Name,State' | Set-Content -LiteralPath $accessiblePath -Encoding UTF8 }
@@ -477,6 +497,7 @@ function Main {
             $tenantTiming.signInDurationMs = $tenantClock.ElapsedMilliseconds
             $stage = '(preflight)'
             $scope = @(Invoke-TenantPreflight $t $check)
+            if ($t.PSObject.Properties['subscriptionIds'] -and !$scope.Count) { throw 'Empty subscription selection.' }
             $stage = '(collection)'
             $summary += Invoke-TenantCollection $t $runDir $check $scope
         } catch {

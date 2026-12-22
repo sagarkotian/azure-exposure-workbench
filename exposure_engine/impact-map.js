@@ -70,16 +70,17 @@ function mapScene(view){
     const from=pos.get(a),to=pos.get(b);
     const offset=(parallel.indexOf(idx)-(parallel.length-1)/2)*32;
     const x=from.x+width,y=from.y+height/2+offset,u=to.x,v=to.y+height/2+offset;
-    const level=14+17*lane;
-    const d=skip?`M${x} ${y}H${x+12}V${level}H${u-12}V${v}H${u}`:
+    const laneY=14+17*lane;
+    const d=skip?`M${x} ${y}H${x+12}V${laneY}H${u-12}V${v}H${u}`:
       `M${x} ${y}C${x+gap*.55} ${y} ${u-gap*.55} ${v} ${u} ${v}`;
     if(skip)lane++;
-    const mx=(x+u)/2,my=skip?level:(y+v)/2;
+    const mx=(x+u)/2,my=skip?laneY:(y+v)/2;
     const label=G.edges[idx][3],cut=state==='cut';
     const key=G.edges[idx][2];
-    const caption=({binding:'Bound to',identity:'Uses',read:'Reader',role:label.length<=12?label:'Role'})[key];
+    const {level}=edgeEvidence(idx);
+    const caption=level==='missing'?'Unknown':level==='assumed'?'Possible':({binding:'Bound to',identity:'Attached',read:'Reader',role:label.length<=12?label:'Role'})[key];
     const single=!skip&&y===v&&parallel.length===1&&links.filter(e=>e.a===a||e.b===b).length===1;
-    return `<g class="mapLink ${state}" data-edge="${idx}"><title>${esc(label)} · ${mapStates[state]}</title>
+    return `<g class="mapLink ${state} ev-${level}" data-edge="${idx}"><title>${evidenceNames[level]} · ${esc(label)} · ${mapStates[state]}</title>
       <path class="wire" d="${d}"/><path class="tip" d="M${u-8} ${v-4}l8 4-8 4z"/>
       ${single&&caption?`<text x="${mx}" y="${my-15}">${esc(caption)}</text>`:''}
       ${cut?`<g transform="translate(${mx} ${my})"><circle r="10"/><path class="cross" d="M-4 -4L4 4M-4 4L4 -4"/></g>`:''}</g>`;
@@ -99,12 +100,6 @@ function mapScene(view){
   return `<div class="mapScene" style="width:${W}px;height:${H}px">
     <svg width="${W}" height="${H}" aria-hidden="true">${wires}</svg>${nodes}</div>`;
 }
-function pathSummary(edges){
-  const kinds=edges.map(idx=>G.edges[idx][2]);
-  if(kinds.some(k=>['net','peer','neighbor'].includes(k)))return 'Hypothesis';
-  if(kinds.some(k=>['member','role','read'].includes(k)))return 'Declared scope';
-  return 'Configured';
-}
 function markTrace(id){
   const scene=$('.mapScene');
   if(!scene)return;
@@ -122,15 +117,15 @@ function selectImpact(id){
   markTrace(id);
   for(const b of document.querySelectorAll('.mapNode'))b.setAttribute('aria-pressed',String(id===+b.dataset.node));
   const detail=$('#mapDetail');
-  if(id==null){detail.innerHTML='Select a resource to trace its connections and inspect the evidence.';return}
+  if(id==null){detail.innerHTML='Select a resource to see path confidence and missing evidence.';return}
   const proof=(result,title)=>{
     const order=arr=>reverse?arr.slice().reverse():arr;
     const ids=order(result.paths[id]),edges=order(result.via[id]);
     const label=ids.map(k=>G.nodes[k].label).join(' → ');
-    return `<div><b>${title}</b> ${esc(label)} ${edges.length?pathEvidence(edges):''}
+    return `<div><b>${title}</b> ${esc(label)} ${edges.length?pathConfidence(ids,edges):''}
       <details><summary>Evidence and IDs</summary>${ids.map((k,j)=>{
         const edge=G.edges[edges[j]];
-        return `<div>${esc(G.nodes[k].id)}</div>${edge?`<b>${esc(edge[3])}</b> · ${esc(edge[4].join(', '))}`:''}`;
+        return `<div>${esc(G.nodes[k].id)}</div>${edge?`<b>${esc(edge[2]==='identity'?'Identity attached':edge[3])}</b> · ${evidenceNames[edgeEvidence(edges[j]).level]} · ${esc(edgeSources(edges[j]).join(', '))}`:''}`;
       }).join('')}</details></div>`;
   };
   const state=c.status.get(id),changed=c.active&&!!state&&state!=='retained';
@@ -140,6 +135,7 @@ function selectImpact(id){
     <button class="chip" onclick="clearImpact()">Clear highlight</button></div>
     ${c.before.paths[id]?proof(c.before,changed?'Before':'Current'):proof(c.after,'Alternate path')}
     ${changed?c.after.paths[id]?proof(c.after,'After'):`<div><b>After</b> ${after}</div>`:''}`;
+  detail.scrollIntoView({block:'nearest'});
 }
 function clearImpact(){
   const node=$('.mapNode[aria-pressed="true"]');
@@ -181,12 +177,14 @@ function impactMap(c,shown,reverse){
   const page=Math.min(BR.page||0,Math.floor((shown.length-1)/mapPageSize)),start=BR.node;
   const slice=mapSlice(c,shown,start,reverse,page);
   impactView={c,reverse,start,slice,focus:null};
-  const legend=c.active?['retained','cut','removed','alternate','unknown']:['related'];
+  const legend=c.active?['retained','cut','removed','alternate','unknown']:[];
+  const levels=new Set(slice.links.map(l=>edgeEvidence(l.idx).level));
   const paging=shown.length>mapPageSize;
   return `<section class="impactMap" aria-label="Blast radius graph">
     <div class="mapTools">
-      <div class="mapLegend">${legend.filter(s=>slice.links.some(l=>l.state===s)).map(s=>
-        `<span class="${s}"><i aria-hidden="true"></i>${s==='related'?'Modeled path':mapStates[s]}</span>`).join('')}</div>
+      <div class="mapLegend">${c.active?'':Object.keys(evidenceNames).filter(k=>levels.has(k)).map(k=>
+        `<span class="ev-${k}"><i aria-hidden="true"></i>${evidenceNames[k]}</span>`).join('')}${legend.filter(s=>slice.links.some(l=>l.state===s)).map(s=>
+        `<span class="${s}"><i aria-hidden="true"></i>${mapStates[s]}</span>`).join('')}</div>
       ${paging?`<label>Destinations <select aria-label="Destination range" onchange="mapPage(+this.value)">
         ${Array.from({length:Math.ceil(shown.length/mapPageSize)},(_,j)=>`<option value="${j}" ${j===page?'selected':''}>${j*mapPageSize+1}–${Math.min(shown.length,(j+1)*mapPageSize)} of ${shown.length}</option>`).join('')}
         </select></label>`:''}
@@ -195,6 +193,6 @@ function impactMap(c,shown,reverse){
       <button aria-label="Zoom in" onclick="zoomImpact(.15)">+</button></div>
     </div>
     <div id="mapScroll" tabindex="0" role="region" aria-label="Relationship graph. Select a node to inspect its path.">${mapScene(impactView)}</div>
-    <div id="mapDetail" aria-live="polite">Select a resource to trace its connections and inspect the evidence.</div>
+    <div id="mapDetail" aria-live="polite">Select a resource to see path confidence and missing evidence.</div>
   </section>`;
 }
